@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eadb530ea7482c745956e7005bb90a74, type: 3}
+  m_Name: JobCatalog
+  m_EditorClassIdentifier: Demolition.Runtime::Demolition.JobCatalog
+  jobs:
+  - {fileID: 11400000, guid: d4b9c29c4baa6ec469e3c9587bdaf981, type: 2}
+  - {fileID: 11400000, guid: 29a44a571424cee4ab8c7b7ec7ae759a, type: 2}
+  - {fileID: 11400000, guid: bde8aa94a9b2abb428a47270bd226dbf, type: 2}
+  - {fileID: 11400000, guid: 26ea77568be510a43a37a39bf5355863, type: 2}
+  - {fileID: 11400000, guid: 77e52e51717c5ea4db9a1ee8268e36ed, type: 2}
+  - {fileID: 11400000, guid: 68030b58312e1d348a72e0f1432f44c7, type: 2}
+  - {fileID: 11400000, guid: a0bc24ceed2112d488592b6aee19de4f, type: 2}
+  - {fileID: 11400000, guid: 282538a74eae4674e97728ad16b9ad41, type: 2}
+  - {fileID: 11400000, guid: 00e28632a8a71c84c882a7de36243281, type: 2}
+  - {fileID: 11400000, guid: f2256ef1ba5791642894f74f3eaccc52, type: 2}
+  - {fileID: 11400000, guid: 39201515be4d42e4d918320c103127da, type: 2}
+  - {fileID: 11400000, guid: 323f5e5539688b74aa4b3f8798d98f4d, type: 2}
+  - {fileID: 11400000, guid: 0e8da6bbeefacfa40918322343247a0e, type: 2}
+  - {fileID: 11400000, guid: 9fc4d562120647743bea6d8c34202494, type: 2}
+  - {fileID: 11400000, guid: 31f462826b54618418fc24eb61cd357a, type: 2}
+  - {fileID: 11400000, guid: c34853822c3b4e645bcc6b5a69328ac5, type: 2}
+  - {fileID: 11400000, guid: 18dbbea7539f8c04fbe7371cb909e1fb, type: 2}
+  - {fileID: 11400000, guid: 6612beb2cb92b9b49b31104c56eddac5, type: 2}
+  - {fileID: 11400000, guid: ccf332207c4ffc7479e9845db2ba1904, type: 2}
+  - {fileID: 11400000, guid: 4de069bed6462854d8b06c751af1b453, type: 2}

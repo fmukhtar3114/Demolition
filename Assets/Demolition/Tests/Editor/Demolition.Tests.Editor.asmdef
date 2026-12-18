@@ -1,0 +1,13 @@
+{
+    "name": "Demolition.Tests.Editor",
+    "rootNamespace": "Demolition.Tests",
+    "references": ["Demolition.Runtime", "Demolition.Editor", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+    "includePlatforms": ["Editor"],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS"],
+    "noEngineReferences": false
+}

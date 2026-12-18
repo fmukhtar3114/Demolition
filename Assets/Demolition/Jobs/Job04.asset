@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e4af1b0f0ed17d94b8c4492f91edf443, type: 3}
+  m_Name: Job04
+  m_EditorClassIdentifier: Demolition.Runtime::Demolition.JobData
+  number: 4
+  title: Wood shop
+  hint: Wood is light. One good charge brings a lot down.
+  line: 914
+  maxCharges: 3
+  par: 2
+  houses: []
+  cars: []
+  structures:
+  - kind: 0
+    x: 220
+    floors: 3
+    width: 150
+    material: 2
+    columns: 2
+    roof: 1
+    splitSlabs: 0
+    stackOnPrevious: 0
+    steelColumn: -1
+    steelFloors: 
+    blockSize: 46
+    bridgeX1: 0
+    bridgeX2: 0
+  - kind: 0
+    x: 500
+    floors: 4
+    width: 150
+    material: 2
+    columns: 2
+    roof: 1
+    splitSlabs: 0
+    stackOnPrevious: 0
+    steelColumn: -1
+    steelFloors: 
+    blockSize: 46
+    bridgeX1: 0
+    bridgeX2: 0
+  solution:
+  - structure: 0
+    floor: 0
+    column: 0
+  - structure: 1
+    floor: 0
+    column: 0
+  verified: 1
+  harnessNote: '2026-12-18: OK (solution top 985, best fewer 878)'

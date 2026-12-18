@@ -1,0 +1,10 @@
+{
+    "name": "Demolition.Editor",
+    "rootNamespace": "Demolition.EditorTools",
+    "references": ["Demolition.Runtime", "UnityEngine.UI"],
+    "includePlatforms": ["Editor"],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "autoReferenced": true,
+    "noEngineReferences": false
+}

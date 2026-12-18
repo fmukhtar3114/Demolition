@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e4af1b0f0ed17d94b8c4492f91edf443, type: 3}
+  m_Name: Job14
+  m_EditorClassIdentifier: Demolition.Runtime::Demolition.JobData
+  number: 14
+  title: Tall and thin
+  hint: The taller it is, the harder it hits the ground.
+  line: 985
+  maxCharges: 3
+  par: 2
+  houses: []
+  cars: []
+  structures:
+  - kind: 0
+    x: 360
+    floors: 9
+    width: 150
+    material: 0
+    columns: 2
+    roof: 1
+    splitSlabs: 0
+    stackOnPrevious: 0
+    steelColumn: -1
+    steelFloors: 
+    blockSize: 46
+    bridgeX1: 0
+    bridgeX2: 0
+  solution:
+  - structure: 0
+    floor: 1
+    column: 1
+  - structure: 0
+    floor: 2
+    column: 1
+  verified: 0
+  harnessNote: '2026-12-18: solution leaves rubble above the line; building falls without any charge; 3 plan(s) with 1 charge(s) pass; only 1/5 nudged replays give 3 stars; no safe line separates the solution from fewer-charge plans (solution top 976, best fewer 1017)'
