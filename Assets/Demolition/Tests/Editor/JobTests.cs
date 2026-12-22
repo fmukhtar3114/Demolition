@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Demolition.EditorTools;
 using NUnit.Framework;
 
@@ -15,10 +16,10 @@ namespace Demolition.Tests
             Assert.AreEqual(0.3949889154173434, r.Next(), 1e-15);
         }
 
-        static IEnumerable<int> Milestone => new[] { 1, 2, 3, 4, 5 };
+        static IEnumerable<int> AllJobs => Enumerable.Range(1, 20);
 
         /// <summary>Documented solution gives 3 stars (also on nudged replays), replays identically, one charge fewer always fails.</summary>
-        [TestCaseSource(nameof(Milestone))]
+        [TestCaseSource(nameof(AllJobs))]
         public void JobIsSolvedAndTight(int number)
         {
             var cat = JobHarness.LoadCatalog();

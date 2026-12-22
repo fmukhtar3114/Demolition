@@ -36,6 +36,7 @@ namespace Demolition.View
 
         public static bool Seen(TutKind k) => PlayerPrefs.GetInt(Pref + k, 0) == 1;
         public static void MarkSeen(TutKind k) { PlayerPrefs.SetInt(Pref + k, 1); PlayerPrefs.Save(); }
+        public static void ForgetSeen() { PlayerPrefs.DeleteKey(Pref + TutKind.Basic); PlayerPrefs.DeleteKey(Pref + TutKind.House); }
 
         public Tutorial(Transform parent, Canvas worldCanvas)
         {

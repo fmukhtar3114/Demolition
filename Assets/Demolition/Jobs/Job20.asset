@@ -15,7 +15,7 @@ MonoBehaviour:
   number: 20
   title: Grand finale
   hint: Steel, a bridge and a house. Topple it all away from the house!
-  line: 945
+  line: 939
   maxCharges: 4
   par: 2
   houses:
@@ -25,29 +25,29 @@ MonoBehaviour:
   structures:
   - kind: 0
     x: 200
-    floors: 6
-    width: 120
+    floors: 4
+    width: 130
     material: 0
     columns: 2
     roof: 1
     splitSlabs: 0
     stackOnPrevious: 0
     steelColumn: -1
-    steelFloors: 02000000i
+    steelFloors: 01000000i
     blockSize: 46
     bridgeX1: 0
     bridgeX2: 0
   - kind: 0
-    x: 400
-    floors: 6
-    width: 120
+    x: 410
+    floors: 4
+    width: 130
     material: 0
     columns: 2
     roof: 1
     splitSlabs: 0
     stackOnPrevious: 0
     steelColumn: -1
-    steelFloors: 02000000i
+    steelFloors: 01000000i
     blockSize: 46
     bridgeX1: 0
     bridgeX2: 0
@@ -64,13 +64,13 @@ MonoBehaviour:
     steelFloors: 
     blockSize: 46
     bridgeX1: 200
-    bridgeX2: 400
+    bridgeX2: 410
   solution:
   - structure: 0
-    floor: 1
+    floor: 0
     column: 0
   - structure: 1
     floor: 0
     column: 0
-  verified: 0
-  harnessNote: '2026-12-18: solution leaves rubble above the line; only 0/5 nudged replays give 3 stars; no safe line separates the solution from fewer-charge plans (solution top 891, best fewer 807)'
+  verified: 1
+  harnessNote: '2026-12-22: OK (solution top 971, best fewer 713)'

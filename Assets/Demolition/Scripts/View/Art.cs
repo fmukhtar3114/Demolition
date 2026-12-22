@@ -3,17 +3,6 @@ using UnityEngine;
 
 namespace Demolition.View
 {
-    /// <summary>
-    /// Optional real-art overrides. Leave a field empty and the code-drawn placeholder is used.
-    /// Create one with Assets > Create > Demolition > Art Set and assign it on the GameController.
-    /// </summary>
-    [CreateAssetMenu(menuName = "Demolition/Art Set", fileName = "ArtSet")]
-    public class ArtSet : ScriptableObject
-    {
-        public Sprite background, house, car, charge, hand, crowdPerson;
-        public Font font;
-    }
-
     /// <summary>All placeholder art, drawn once in code and cached. Colours follow the prototype.</summary>
     public static class Art
     {
@@ -44,6 +33,26 @@ namespace Demolition.View
             var t = p.ToTexture();
             var s = Sprite.Create(t, new Rect(0, 0, 64, 64), new Vector2(.5f, .5f), 100, 0, SpriteMeshType.FullRect, new Vector4(28, 28, 28, 28));
             s.hideFlags = HideFlags.DontSave; return s;
+        });
+
+        static Sprite Nine(Painter p)
+        {
+            var s = Sprite.Create(p.ToTexture(), new Rect(0, 0, p.W, p.H), new Vector2(.5f, .5f), 100, 0, SpriteMeshType.FullRect, new Vector4(28, 28, 28, 28));
+            s.hideFlags = HideFlags.DontSave; return s;
+        }
+
+        /// <summary>Button face: white, softly shaded, with a gloss line at the top. Tint it.</summary>
+        public static Sprite ButtonFace => Cached("buttonface", () =>
+        {
+            var p = new Painter(64, 64, 1);
+            p.RoundRectShaded(0, 0, 64, 64, 24, (x, y) => { float k = Mathf.Lerp(1, .86f, y / 64); return new Color(k, k, k, 1); });
+            p.StrokeRoundRect(3, 3, 58, 58, 21, 2, new Color(1, 1, 1, .5f));
+            return Nine(p);
+        });
+
+        public static Sprite RoundedEdge => Cached("roundededge", () =>
+        {
+            var p = new Painter(64, 64, 1); p.StrokeRoundRect(1.5f, 1.5f, 61, 61, 22.5f, 3, Color.white); return Nine(p);
         });
 
         public static Sprite Disc => Cached("disc", () => { var p = new Painter(64, 64, 1); p.Circle(32, 32, 31, Color.white); return p.ToSprite(new Vector2(32, 32)); });
@@ -232,6 +241,19 @@ namespace Demolition.View
                     p.Poly(new[] { new Vector2(i * pw + 8, h - 14), new Vector2(i * pw + pw * .55f, 8), new Vector2(i * pw + pw * .7f, 8), new Vector2(i * pw + 14, h - 14) }, A(255, 255, 255, .35f));
                 }
                 p.Rect(0, h - 10, w, 4, C(0x3e4a5e));
+                p.LinearRect(0, 0, w, 12, new Vector2(0, 0), new Vector2(0, 12), A(0, 0, 0, .35f), A(0, 0, 0, 0));
+                if (f.y > SimWorld.GY - 90 && w > 50)
+                {
+                    p.Rect(w / 2 - 24, 20, 48, h - 20, C(0x2b3448)); p.Rect(w / 2 - 20, 25, 18, h - 25, C(0xffdf9c)); p.Rect(w / 2 + 2, 25, 18, h - 25, C(0xffdf9c));
+                    p.Rect(w / 2 - 6, 54, 3, 12, C(0x2b3448)); p.Rect(w / 2 + 3, 54, 3, 12, C(0x2b3448));
+                    p.Poly(new[] { new Vector2(w / 2 - 30, 8), new Vector2(w / 2 + 30, 8), new Vector2(w / 2 + 36, 22), new Vector2(w / 2 - 36, 22) }, C(0xe05a3a));
+                    for (int k = -2; k <= 1; k++) if (k % 2 == 0) p.Rect(w / 2 + k * 15, 8, 15, 14, C(0xfff1dc));
+                }
+                else if (Mathf.RoundToInt(f.y / 108) % 2 == 0)
+                {
+                    p.Rect(3, h - 32, w - 6, 3, C(0xe6ebf2));
+                    for (float bx = 5; bx < w - 4; bx += 8) p.Rect(bx, h - 30, 2, 22, C(0xc9d2de));
+                }
             }
             else
             {
@@ -258,22 +280,37 @@ namespace Demolition.View
                 float w = o.w;
                 if (o.isCar)
                 {
-                    var p = new Painter(w + 4, 70, 2) { origin = new Vector2(2, 20) };
-                    float y = 0;
-                    p.RoundRect(0, y + 12, w, 22, 8, C(0xe8473a)); p.RoundRect(16, y - 4, w - 34, 22, 9, C(0xe8473a));
-                    p.Rect(22, y, w - 46, 12, C(0xbfe6ff)); p.Rect(w - 8, y + 16, 6, 6, C(0xffe08a));
-                    foreach (var wx in new[] { 18f, w - 18 }) { p.Circle(wx, y + 34, 9, C(0x222222)); p.Circle(wx, y + 34, 4, C(0x999999)); }
+                    var p = new Painter(w + 12, 76, 2) { origin = new Vector2(6, 24) };
+                    var ink = C(0x3a1512); var red = C(0xe8473a);
+                    p.RoundRect(-3, 9, w + 6, 28, 11, ink); p.RoundRect(13, -11, w - 30, 30, 12, ink);
+                    p.RoundRectShaded(16, -8, w - 36, 28, 10, (x, y) => Color.Lerp(C(0xff7a63), red, Mathf.Clamp01((y + 8) / 16)));
+                    p.RoundRectShaded(0, 12, w, 22, 9, (x, y) => Color.Lerp(C(0xff6450), C(0xb92a20), Mathf.Clamp01((y - 12) / 22)));
+                    p.RoundRect(22, -3, w / 2 - 26, 15, 4, C(0xbfe6ff)); p.RoundRect(w / 2, -3, w / 2 - 27, 15, 4, C(0xbfe6ff));
+                    p.Poly(new[] { new Vector2(27, 12), new Vector2(33, -3), new Vector2(38, -3), new Vector2(32, 12) }, A(255, 255, 255, .6f));
+                    p.RoundRect(w - 8, 17, 7, 8, 3, C(0xffe9a0)); p.RoundRect(1, 17, 5, 8, 2, C(0x7a1410)); p.Rect(w / 2 - 4, 19, 9, 2, A(0, 0, 0, .35f));
+                    foreach (var wx in new[] { 18f, w - 18 }) { p.Circle(wx, 31, 11, C(0x17171c)); p.Circle(wx, 31, 5, C(0xb9bec8)); p.Circle(wx, 31, 2, C(0x55585f)); }
                     return p.ToSprite(new Vector2(w / 2, 40));
                 }
                 else
                 {
-                    var p = new Painter(w + 28, 180, 2) { origin = new Vector2(14, 60) };
-                    p.Rect(0, 0, w, 120, C(0xfff1dc)); p.Rect(w - 10, 0, 10, 120, A(0, 0, 0, .08f));
-                    p.Rect(w * .65f, -58, 12, 30, C(0x8b4a3c));
-                    p.Poly(new[] { new Vector2(-12, 4), new Vector2(w / 2, -56), new Vector2(w + 12, 4) }, C(0xc0503a));
-                    p.Rect(-12, 0, w + 24, 6, C(0xe06a4f));
-                    p.Rect(w / 2 - w * .3f, 22, w * .26f, 26, C(0xffcf6e)); p.Rect(w / 2 + w * .05f, 22, w * .26f, 26, C(0xffcf6e));
-                    p.Rect(w / 2 - 11, 70, 22, 50, C(0x6b3d2e));
+                    var p = new Painter(w + 40, 190, 2) { origin = new Vector2(20, 66) };
+                    var ink = C(0x4a2a22);
+                    p.Rect(w * .65f - 2, -60, 17, 36, ink); p.Rect(w * .65f, -58, 13, 34, C(0xa35a48)); p.Rect(w * .65f - 4, -62, 21, 6, ink);
+                    p.Rect(-3, 0, w + 6, 120, ink);
+                    p.LinearRect(0, 0, w, 120, new Vector2(0, 0), new Vector2(w, 0), C(0xfff4e0), C(0xf0d6b4));
+                    p.Rect(0, 4, w, 9, A(70, 30, 20, .22f)); p.Rect(0, 108, w, 12, C(0xb9a08a));
+                    p.Poly(new[] { new Vector2(-19, 7), new Vector2(w / 2, -63), new Vector2(w + 19, 7) }, ink);
+                    p.Poly(new[] { new Vector2(-12, 3), new Vector2(w / 2, -57), new Vector2(w + 12, 3) }, C(0xd2583e));
+                    for (int k = 1; k < 5; k++) { float yy = 3 - k * 12, half = (w / 2 + 12) * (yy + 57) / 60; p.Rect(w / 2 - half + 3, yy, half * 2 - 6, 2, A(90, 25, 15, .35f)); }
+                    p.Circle(w / 2, -24, 9, ink); p.Circle(w / 2, -24, 6.5f, C(0xffd98a));
+                    foreach (var wx in new[] { w / 2 - w * .32f, w / 2 + w * .06f })
+                    {
+                        float ww = w * .26f; p.Rect(wx - 2, 20, ww + 4, 30, ink); p.LinearRect(wx, 22, ww, 26, new Vector2(0, 22), new Vector2(0, 48), C(0xffe9ae), C(0xffc259));
+                        p.Rect(wx + ww / 2 - 1, 22, 2, 26, ink); p.Rect(wx - 4, 50, ww + 8, 5, C(0x5f9a4c));
+                    }
+                    p.RoundRect(w / 2 - 14, 64, 28, 60, 8, ink); p.RoundRect(w / 2 - 11, 67, 22, 60, 6, C(0x2f8f83)); p.Circle(w / 2 + 6, 96, 2, C(0xffd98a));
+                    foreach (var (bx, br) in new[] { (-3f, 11f), (w * .17f, 8f), (w + 3, 11f) }) p.Circle(bx, 113, br, C(0x4b8a40));
+                    p.Rect(-20, 120, w + 40, 10, Color.clear);
                     return p.ToSprite(new Vector2(w / 2, 120));
                 }
             });
@@ -362,47 +399,79 @@ namespace Demolition.View
 
         // ------------------------------------------------------------------ scenery
 
-        public static Sprite Background => overrides && overrides.background ? overrides.background : Cached("bg", () =>
+        /// <summary>One look per district of five jobs.</summary>
+        public sealed class Theme
+        {
+            public string name; public (float, Color)[] sky; public Color far, near, sun, cloud; public Vector2 sunAt; public float stars, lit;
+            public Color Top => sky[0].Item2;
+        }
+
+        public static readonly Theme[] Themes =
+        {
+            new Theme { name = "SUNSET ROW", sky = new[] { (0f, C(0x1d1540)), (.35f, C(0x4a2b6e)), (.62f, C(0xb6487a)), (.82f, C(0xff8a4c)), (1f, C(0xffc46b)) },
+                far = C(0x7a3f74), near = C(0x3b2450), sun = C(0xffd68c), cloud = A(255, 230, 210, .25f), sunAt = new Vector2(560, 930), stars = 1, lit = .3f },
+            new Theme { name = "BRIGHT SIDE", sky = new[] { (0f, C(0x1f6fb8)), (.45f, C(0x4fa9e0)), (.8f, C(0xa9dcf2)), (1f, C(0xf6f1d8)) },
+                far = C(0x86b4cf), near = C(0x4d7c9e), sun = C(0xfff6cf), cloud = A(255, 255, 255, .75f), sunAt = new Vector2(150, 330), stars = 0, lit = .12f },
+            new Theme { name = "NIGHT SHIFT", sky = new[] { (0f, C(0x070b22)), (.5f, C(0x14234d)), (.85f, C(0x2d4a7d)), (1f, C(0x4f6fa0)) },
+                far = C(0x233a66), near = C(0x101b38), sun = C(0xf1f4ff), cloud = A(150, 175, 220, .16f), sunAt = new Vector2(580, 300), stars = 1.6f, lit = .45f },
+            new Theme { name = "GOLDEN HARBOR", sky = new[] { (0f, C(0x14494f)), (.4f, C(0x3b8a83)), (.72f, C(0xe9b872)), (1f, C(0xffe3a3)) },
+                far = C(0x7f9a80), near = C(0x2c5a5c), sun = C(0xfff0c0), cloud = A(255, 240, 215, .4f), sunAt = new Vector2(170, 880), stars = .15f, lit = .25f },
+        };
+
+        public static Theme ThemeFor(int level) => Themes[level / 5 % Themes.Length];
+
+        public static Sprite Background(int level) => overrides && overrides.background ? overrides.background : Cached("bg" + level / 5 % Themes.Length, () =>
         {
             const float W = 880, GY = SimWorld.GY, X0 = -80;
-            var p = new Painter(W, GY, 0.5f) { origin = new Vector2(-X0, 0) };
-            var rnd = new System.Random(7);
+            var th = ThemeFor(level);
+            var p = new Painter(W, GY, 1) { origin = new Vector2(-X0, 0) };
+            var rnd = new System.Random(7 + level / 5 % Themes.Length * 31);
             float R(float a, float b) => a + (float)rnd.NextDouble() * (b - a);
-            var sky = new (float, Color)[] { (0, C(0x1d1540)), (.35f, C(0x4a2b6e)), (.62f, C(0xb6487a)), (.82f, C(0xff8a4c)), (1, C(0xffc46b)) };
-            p.RectShaded(X0, 0, W, GY, (x, y) => Painter.Gradient(sky, y / GY));
-            for (int i = 0; i < 90; i++) p.Rect(R(X0, X0 + W), R(100, 520), 3, 3, new Color(1, 1, 1, R(.2f, .8f)));
-            var sun = new (float, Color)[] { (0, A(255, 240, 190, 1)), (.18f, A(255, 214, 140, .95f)), (.2f, A(255, 170, 90, .5f)), (1, A(255, 120, 80, 0)) };
-            p.RectShaded(300, 670, 520, GY - 670, (x, y) => Painter.Gradient(sun, new Vector2(x - 560, y - 930).magnitude / 260));
-            foreach (var (x, y, w) in new[] { (60f, 380f, 160f), (420f, 300f, 200f), (250f, 520f, 140f) })
-            { p.Ellipse(x, y, w, 16, A(255, 230, 210, .25f)); p.Ellipse(x + w * .4f, y - 12, w * .5f, 14, A(255, 230, 210, .25f)); }
+            p.RectShaded(X0, 0, W, GY, (x, y) => Painter.Gradient(th.sky, y / GY));
+            for (int i = 0; i < 90 * th.stars; i++) p.Circle(R(X0, X0 + W), R(30, 560), R(.8f, 2.2f), new Color(1, 1, 1, R(.2f, .8f)));
+            var halo = th.sun; halo.a = .5f; var none = th.sun; none.a = 0;
+            p.Radial(th.sunAt.x, th.sunAt.y, 240, (0, halo), (1, none));
+            p.Circle(th.sunAt.x, th.sunAt.y, 48, th.sun);
+            foreach (var (x, y, w) in new[] { (60f, 400f, 150f), (440f, 215f, 190f), (250f, 560f, 130f) })
+            {
+                p.RoundRect(x - w * .7f, y - 9, w * 1.4f, 22, 11, th.cloud); p.RoundRect(x - w * .35f, y - 29, w * .8f, 26, 13, th.cloud);
+            }
             void City(Color col, bool lit, float h0, float h1)
             {
+                var edge = Color.Lerp(col, Color.white, .12f);
                 float x = X0 - 10;
                 while (x < X0 + W)
                 {
-                    float w = R(50, 110), h = R(h0, h1);
-                    p.Rect(x, GY - h, w, h, col);
-                    if (rnd.NextDouble() < .3) p.Rect(x + w / 2 - 2, GY - h - 30, 4, 30, col);
+                    float w = R(50, 110), h = R(h0, h1); double kind = rnd.NextDouble();
+                    p.LinearRect(x, GY - h, w, h, new Vector2(0, GY - h), new Vector2(0, GY), col, Color.Lerp(col, th.sky[th.sky.Length - 1].Item2, lit ? .12f : .35f));
+                    p.Rect(x, GY - h, w, 3, edge);
+                    if (kind < .25) p.Rect(x + w / 2 - 2, GY - h - 30, 4, 30, col);
+                    else if (kind < .45) p.Rect(x + w * .2f, GY - h - 14, w * .6f, 14, col);
+                    else if (kind < .55) p.Poly(new[] { new Vector2(x, GY - h), new Vector2(x + w / 2, GY - h - 26), new Vector2(x + w, GY - h) }, col);
                     if (lit)
                         for (float wy = GY - h + 14; wy < GY - 10; wy += 22)
                             for (float wx = x + 8; wx < x + w - 10; wx += 16)
-                                if (rnd.NextDouble() < .3) { var wc = new[] { C(0xffd27a), C(0xffe9b0), C(0xffb35c) }[rnd.Next(3)]; wc.a = R(.5f, .95f); p.Rect(wx, wy, 7, 10, wc); }
+                            {
+                                bool on = rnd.NextDouble() < th.lit;
+                                var wc = on ? new[] { C(0xffd27a), C(0xffe9b0), C(0xffb35c) }[rnd.Next(3)] : edge; wc.a = on ? R(.5f, .95f) : .5f;
+                                p.Rect(wx, wy, 7, 10, wc);
+                            }
                     x += w + R(2, 14);
                 }
             }
-            City(C(0x7a3f74), false, 180, 380);
-            City(C(0x3b2450), true, 90, 300);
-            var crane = C(0x2a1838);
+            City(th.far, false, 180, 380);
+            City(th.near, true, 90, 300);
+            var crane = Color.Lerp(th.near, Color.black, .25f);
             p.Line(640, GY, 640, 560, 5, crane); p.Line(660, GY, 660, 560, 5, crane);
             for (float y = GY; y > 570; y -= 40) p.Line(640, y, 660, y - 40, 3, crane);
-            p.Line(420, 560, 700, 560, 6, crane); p.Line(470, 560, 470, 680, 2, crane);
-            p.Rect(458, 680, 24, 16, crane); p.Rect(672, 548, 30, 26, crane);
+            p.Line(420, 560, 700, 560, 6, crane); p.Line(650, 528, 440, 558, 2, crane); p.Line(650, 528, 698, 556, 2, crane); p.Line(650, 528, 650, 560, 5, crane);
+            p.Line(470, 560, 470, 680, 2, crane); p.Rect(458, 680, 24, 16, crane); p.Rect(672, 548, 30, 26, crane);
             return p.ToSprite(new Vector2(X0, GY));
         });
 
         public static Sprite Ground => Cached("ground", () =>
         {
-            var p = new Painter(880, 500, 0.5f);
+            var p = new Painter(880, 500, 1);
             p.LinearRect(0, 0, 880, 500, new Vector2(0, 0), new Vector2(0, 130), C(0x5b4636), C(0x2a1e18));
             var rnd = new System.Random(3);
             for (int i = 0; i < 160; i++) p.Rect((float)rnd.NextDouble() * 880, 10 + (float)rnd.NextDouble() * 480, 3 + (float)rnd.NextDouble() * 6, 2 + (float)rnd.NextDouble() * 2, A(0, 0, 0, .18f));
@@ -429,21 +498,36 @@ namespace Demolition.View
             return p.ToSprite(new Vector2(20, 20), true);
         });
 
-        /// <summary>Crowd member (white, tint it). Pivot = feet.</summary>
-        public static Sprite Person(bool hat, bool cheer) => Cached($"person{hat}{cheer}", () =>
-        {
-            var p = new Painter(64, 100, 2) { origin = new Vector2(32, 92) };
-            if (cheer) { p.Line(-12, -40, -22, -74, 7, Color.white); p.Line(12, -40, 22, -74, 7, Color.white); }
-            p.RoundRect(-15, -46, 30, 60, 12, Color.white);
-            p.Circle(0, -58, 13, Color.white);
-            return p.ToSprite(Vector2.zero);
-        });
+        public const int CrowdLooks = 8;
 
-        public static Sprite HardHat => Cached("hardhat", () =>
+        /// <summary>Crowd member seen from behind the fence, in full colour. Pivot = feet.</summary>
+        public static Sprite Person(int look, bool cheer) => overrides && overrides.crowdPerson ? overrides.crowdPerson : Cached($"person{look}{cheer}", () =>
         {
-            var p = new Painter(40, 20, 2) { origin = new Vector2(20, 16) };
-            p.FillSdf(-14, -14, 14, 0, (x, y) => y > 0 ? y : Mathf.Sqrt(x * x + y * y) - 14, (_, __) => C(0xffc62e));
-            p.Rect(-17, -1, 34, 4, C(0xffc62e));
+            var skin = new[] { C(0xf2c29b), C(0xc98a5e), C(0x8a5638), C(0xe0a878) }[look % 4];
+            var shirt = new[] { C(0x3f7fd0), C(0xe06a3c), C(0x4fae6a), C(0x9a5cc4), C(0xd84a62), C(0x2fa3a3), C(0xe9a93a), C(0x5a6fd8) }[look % 8];
+            var hair = new[] { C(0x2b1a14), C(0x5a3420), C(0x17171d), C(0x8a5a2a) }[(look + look / 4) % 4];
+            bool worker = look % 2 == 0;
+            if (worker) shirt = C(0xff8a2b);
+            var ink = C(0x1a1226);
+            var p = new Painter(72, 104, 2) { origin = new Vector2(36, 96) };
+            void Arm(float sx)
+            {
+                var pts = cheer ? new[] { new Vector2(sx * 12, -36), new Vector2(sx * 21, -54), new Vector2(sx * 20, -74) } : new[] { new Vector2(sx * 14, -36), new Vector2(sx * 18, -14) };
+                p.Line(pts, 12, ink); p.Line(pts, 8, shirt); var h = pts[pts.Length - 1]; p.Circle(h.x, h.y, 5.5f, ink); p.Circle(h.x, h.y, 4, skin);
+            }
+            Arm(-1); Arm(1);
+            p.RoundRect(-17, -47, 34, 62, 12, ink); p.RoundRect(-15, -45, 30, 60, 10, shirt);
+            if (worker) { p.Rect(-15, -26, 30, 5, C(0xf6f3c0)); p.Rect(-10, -44, 4, 20, C(0xf6f3c0)); p.Rect(6, -44, 4, 20, C(0xf6f3c0)); }
+            p.Circle(0, -58, 15, ink); p.Circle(0, -58, 13, skin);
+            p.Circle(-5, -57, 1.8f, ink); p.Circle(5, -57, 1.8f, ink);
+            if (cheer) p.Ellipse(0, -50, 4, 3.5f, C(0x7a2430)); else p.Line(-3, -50, 3, -50, 1.8f, ink);
+            if (worker)
+            {
+                p.FillSdf(-17, -78, 17, -62, (x, y) => y > -62 ? y + 62 : Mathf.Sqrt(x * x + (y + 62) * (y + 62)) - 16, (_, __) => ink);
+                p.FillSdf(-15, -76, 15, -63, (x, y) => y > -63 ? y + 63 : Mathf.Sqrt(x * x + (y + 62) * (y + 62)) - 14, (x, y) => C(0xffc62e));
+                p.RoundRect(-20, -66, 40, 7, 3, ink); p.RoundRect(-18, -65, 36, 5, 2, C(0xffd95e)); p.Rect(-3, -76, 6, 11, C(0xffe28a));
+            }
+            else p.FillSdf(-14, -73, 14, -60, (x, y) => y > -61 ? y + 61 : Mathf.Sqrt(x * x + (y + 58) * (y + 58)) - 14, (_, __) => hair);
             return p.ToSprite(Vector2.zero);
         });
     }

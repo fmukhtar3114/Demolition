@@ -57,4 +57,4 @@ MonoBehaviour:
     floor: 0
     column: 0
   verified: 1
-  harnessNote: '2026-12-18: OK (solution top 985, best fewer 878)'
+  harnessNote: '2026-12-22: OK (solution top 985, best fewer 878)'

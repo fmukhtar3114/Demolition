@@ -178,7 +178,7 @@ namespace Demolition.View
             }, (_, __) => c);
         }
 
-        public Texture2D ToTexture(bool repeat = false)
+        public Texture2D ToTexture(bool repeat = false, bool readable = false)
         {
             var t = new Texture2D(W, H, TextureFormat.RGBA32, false)
             {
@@ -187,7 +187,7 @@ namespace Demolition.View
                 hideFlags = HideFlags.DontSave,
             };
             t.SetPixels(px);
-            t.Apply(false, true);
+            t.Apply(false, !readable);
             return t;
         }
 

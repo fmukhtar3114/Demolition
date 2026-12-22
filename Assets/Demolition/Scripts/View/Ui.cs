@@ -68,18 +68,42 @@ namespace Demolition.View
             var o = g.gameObject.AddComponent<Shadow>(); o.effectColor = c; o.effectDistance = new Vector2(0, -y);
         }
 
-        public static Button Button(string name, Transform parent, Vector2 anchor, Vector2 pivot, Vector2 pos, Vector2 size, Color bg, Color shadow, string label, int fontSize, Action onClick)
+        /// <summary>Called on every button press (click sound and a light vibration).</summary>
+        public static Action Clicked;
+
+        public static Button Button(string name, Transform parent, Vector2 anchor, Vector2 pivot, Vector2 pos, Vector2 size, Color bg, string label, int fontSize, Action onClick, Icon? icon = null)
         {
             var rt = Rect(name, parent, anchor, pivot, pos, size);
-            var img = Image(rt, Art.Rounded, bg, true);
-            DropShadow(img, shadow, 5);
+            var lip = Image(Stretch("Lip", rt), Art.Rounded, Color.Lerp(bg, Color.black, .5f), true);
+            lip.rectTransform.offsetMin = new Vector2(0, -7); lip.rectTransform.offsetMax = new Vector2(0, -7);
+            var face = Image(Stretch("Face", rt), Art.ButtonFace, bg, true);
             var b = rt.gameObject.AddComponent<Button>();
-            b.targetGraphic = img;
-            var cb = b.colors; cb.pressedColor = new Color(.85f, .85f, .85f); cb.disabledColor = new Color(.45f, .45f, .45f, .8f); b.colors = cb;
-            var t = Text(Rect("Label", rt, new Vector2(.5f, .5f), new Vector2(.5f, .5f), new Vector2(0, 2), size), label, fontSize, Color.white);
-            DropShadow(t, new Color(0, 0, 0, .35f), 2);
-            b.onClick.AddListener(() => onClick?.Invoke());
+            b.targetGraphic = face; b.transition = Selectable.Transition.None;
+            rt.gameObject.AddComponent<PressButton>().Init(b, face.rectTransform);
+            var c = new Vector2(.5f, .5f);
+            if (icon.HasValue)
+            {
+                float d = Mathf.Min(size.y * .52f, 46);
+                float x = label.Length == 0 ? 0 : -size.x / 2 + d * .5f + 22;
+                Image(Rect("Icon", face.transform, c, c, new Vector2(x, 1), new Vector2(d, d)), Icons.Get(icon.Value), Color.white);
+            }
+            if (label.Length > 0)
+            {
+                float inset = icon.HasValue ? Mathf.Min(size.y * .52f, 46) + 22 : 0;
+                var t = Text(Rect("Label", face.transform, c, c, new Vector2(inset / 2, 1), new Vector2(size.x - inset - 12, size.y)), label, fontSize, Color.white);
+                DropShadow(t, new Color(0, 0, 0, .35f), 3);
+            }
+            b.onClick.AddListener(() => { Clicked?.Invoke(); onClick?.Invoke(); });
             return b;
+        }
+
+        /// <summary>Rounded dark panel with a thin light edge.</summary>
+        public static Image Panel(RectTransform rt, Color c, bool raycast = false)
+        {
+            var img = Image(rt, Art.Rounded, c, raycast);
+            var edge = Image(Stretch("Edge", rt), Art.RoundedEdge, new Color(1, 1, 1, .14f));
+            edge.transform.SetAsFirstSibling();
+            return img;
         }
 
         public static Sprite VerticalFade(Color top, Color bottom)
@@ -87,6 +111,25 @@ namespace Demolition.View
             var p = new Painter(2, 64, 1);
             p.LinearRect(0, 0, 2, 64, new Vector2(0, 0), new Vector2(0, 64), top, bottom);
             return p.ToSprite(new Vector2(1, 32));
+        }
+    }
+
+    /// <summary>Pushes the button face down while held and dims it while disabled.</summary>
+    public sealed class PressButton : MonoBehaviour, UnityEngine.EventSystems.IPointerDownHandler, UnityEngine.EventSystems.IPointerUpHandler, UnityEngine.EventSystems.IPointerExitHandler
+    {
+        Button button; RectTransform face; CanvasGroup group; bool held;
+
+        public void Init(Button b, RectTransform f) { button = b; face = f; group = gameObject.AddComponent<CanvasGroup>(); }
+        public void OnPointerDown(UnityEngine.EventSystems.PointerEventData e) => held = true;
+        public void OnPointerUp(UnityEngine.EventSystems.PointerEventData e) => held = false;
+        public void OnPointerExit(UnityEngine.EventSystems.PointerEventData e) => held = false;
+        void OnDisable() => held = false;
+
+        void LateUpdate()
+        {
+            float y = held && button.interactable ? -5 : 0;
+            face.offsetMin = new Vector2(0, y); face.offsetMax = new Vector2(0, y);
+            group.alpha = button.interactable ? 1 : .4f;
         }
     }
 }

@@ -8,7 +8,7 @@ using UnityEngine.SceneManagement;
 namespace Demolition
 {
     /// <summary>
-    /// Runs the game: job flow, input, countdown, fixed-step physics with visual slow-mo, juice and result cards.
+    /// Runs the game: menus, job flow, input, countdown, fixed-step physics with visual slow-mo, juice and result cards.
     /// Physics is advanced only through SimWorld.Step (exactly 1/60 s per step). Slow-mo changes how many steps run per
     /// real second, never the step itself, so the result of a plan does not depend on frame rate or slow-mo.
     /// </summary>
@@ -18,24 +18,22 @@ namespace Demolition
         public Camera mainCamera;
         [Tooltip("Optional real art. Empty fields use the code-drawn placeholders.")]
         public ArtSet artSet;
-        [Tooltip("Optional real sounds. Empty fields use the code-generated placeholders.")]
         public SoundSet soundSet;
 
         enum State { Plan, Count, Blast, Done }
 
         List<JobData> jobs;
         int level, maxC, usedCharges, count, simCounter;
-        bool extraUsed, adOpen;
+        bool extraUsed, paused;
         State state;
         SimWorld sim; Scene simScene; JobView view;
-        Hud hud; Fx fx; Sfx sfx; Tutorial tut; Canvas worldCanvas;
+        Hud hud; Screens screens; Fx fx; Sfx sfx; Tutorial tut; Canvas worldCanvas;
         readonly List<SimBlock> charges = new List<SimBlock>();
         float acc, ts = 1, shake, flashA, cheer, countT;
         SpriteRenderer flashSr;
         Transform world;
-        readonly List<(SpriteRenderer body, SpriteRenderer hat, float x, float phase, float s, bool hasHat)> crowd = new List<(SpriteRenderer, SpriteRenderer, float, float, float, bool)>();
-
-        const string BestKey = "demoBest";
+        SpriteRenderer sky;
+        readonly List<(SpriteRenderer body, float x, float phase, int look)> crowd = new List<(SpriteRenderer, float, float, int)>();
 
         void Start()
         {
@@ -54,14 +52,20 @@ namespace Demolition
             var wrt = (RectTransform)wc.transform; wrt.pivot = Vector2.zero; wrt.sizeDelta = new Vector2(10, 10); wrt.localScale = Vector3.one / SimWorld.PPU; wrt.position = Vector3.zero;
 
             fx = new Fx(world);
-            sfx = new Sfx(this) { overrides = soundSet };
-            sfx.Prewarm();
-            hud = new Hud(transform, mainCamera, OnHelp, OnReset, OnDetonate, OnExtra);
+            sfx = new Sfx(this, soundSet);
+            hud = new Hud(transform, mainCamera, OnPause, OnHelp, OnReset, OnDetonate, OnExtra);
+            Ui.Clicked = () => { sfx.Button(); Haptics.Tap(); };
+            screens = new Screens(hud.menuRoot, jobs)
+            {
+                PlayJob = PlayJob, GoHome = ShowTitle, ReturnToGame = ShowPause,
+                ProgressReset = () => screens.Home(),
+            };
             tut = new Tutorial(world, worldCanvas);
 
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
             DemoDriver.AttachIfRequested(this);
-            int best = PlayerPrefs.GetInt(BestKey, 0);
-            Load(Mathf.Min(best, jobs.Count - 1));
+#endif
+            screens.Home();
         }
 
         // ------------------------------------------------------------------ scenery
@@ -75,23 +79,19 @@ namespace Demolition
                 go.transform.localPosition = SimWorld.ToWorld(px.x, px.y);
                 return sr;
             }
-            S("Sky", Art.Background, -100, new Vector2(-80, SimWorld.GY), Color.white);
+            sky = S("Sky", Art.Background(0), -100, new Vector2(-80, SimWorld.GY), Color.white);
             S("Ground", Art.Ground, -90, new Vector2(0, SimWorld.GY), Color.white);
             var deep = S("GroundDeep", Art.White, -91, new Vector2(SimWorld.W / 2, SimWorld.GY + 900), Materials.Hex(0x2a1e18));
             deep.transform.localScale = new Vector3(1200 / 4f, 1000 / 4f, 1);
             for (float x = -96; x < SimWorld.W + 80; x += 56) S("stripe", Art.GroundStripe, 85, new Vector2(x, SimWorld.GY), Color.white);
             var band = S("band", Art.White, 85, new Vector2(SimWorld.W / 2, SimWorld.GY + 19), Materials.Hex(0x1e1a24));
             band.transform.localScale = new Vector3(1000 / 4f, 6 / 4f, 1);
-            var cols = new[] { 0x2b1b3d, 0x3a2350, 0x4d2a4a, 0x1f1630, 0x5a2f3f };
-            for (int i = 0; i < 22; i++)
+            for (int i = 0; i < 17; i++)
             {
-                float x = i * 34 + Random.Range(-6f, 6f) + 16, s = Random.Range(.85f, 1.15f);
-                bool hat = Random.value < .35f;
-                var body = S("fan", Art.Person(hat, false), 90, new Vector2(x, SimWorld.H - 8), Materials.Hex(cols[Random.Range(0, cols.Length)]));
-                body.transform.localScale = new Vector3(s, s, 1);
-                SpriteRenderer h = null;
-                if (hat) { h = S("hat", Art.HardHat, 91, new Vector2(x, SimWorld.H - 8 - 62 * s), Color.white); h.transform.localScale = new Vector3(s, s, 1); }
-                crowd.Add((body, h, x, Random.Range(0f, .9f), s, hat));
+                float x = i * 44 + Random.Range(-7f, 7f) + 8, size = Random.Range(.9f, 1.12f); int look = Random.Range(0, Art.CrowdLooks);
+                var body = S("fan", Art.Person(look, false), 90 + i % 2, new Vector2(x, SimWorld.H + 4 - i % 2 * 8), Color.white);
+                body.transform.localScale = new Vector3(size, size, 1);
+                crowd.Add((body, x, Random.Range(0f, .9f), look));
             }
             flashSr = S("Flash", Art.White, 95, new Vector2(SimWorld.W / 2, SimWorld.H / 2), new Color(1, .97f, .9f, 0));
             flashSr.transform.localScale = new Vector3(3000 / 4f, 4000 / 4f, 1);
@@ -99,12 +99,12 @@ namespace Demolition
 
         void TickCrowd(float now)
         {
-            foreach (var p in crowd)
+            for (int i = 0; i < crowd.Count; i++)
             {
-                float j = cheer > 0 ? Mathf.Abs(Mathf.Sin(now * 10 + p.phase * 9)) * 16 * Mathf.Min(1, cheer) : 0;
-                p.body.sprite = Art.Person(p.hasHat, cheer > 0);
-                p.body.transform.localPosition = SimWorld.ToWorld(p.x, SimWorld.H - 8 - j);
-                if (p.hat) p.hat.transform.localPosition = SimWorld.ToWorld(p.x, SimWorld.H - 8 - j - 62 * p.s);
+                var p = crowd[i];
+                float j = cheer > 0 ? Mathf.Abs(Mathf.Sin(now * 10 + p.phase * 9)) * 16 * Mathf.Min(1, cheer) : Mathf.Abs(Mathf.Sin(now * 1.5f + p.phase * 9)) * 2;
+                p.body.sprite = Art.Person(p.look, cheer > 0);
+                p.body.transform.localPosition = SimWorld.ToWorld(p.x, SimWorld.H + 4 - i % 2 * 8 - j);
             }
         }
 
@@ -112,14 +112,56 @@ namespace Demolition
 
         JobData Job => jobs[level];
 
-        void Load(int i)
+        void PlayJob(int i) { screens.Close(); hud.Visible = true; Load(i); SetTitleLook(false); }
+
+        /// <summary>The title shows only the building: no target line, no crowd behind the buttons.</summary>
+        void SetTitleLook(bool title) { sfx.Music(title); view.ShowLine(!title); foreach (var p in crowd) p.body.enabled = !title; }
+
+        /// <summary>The title screen shows the next job's building behind the logo.</summary>
+        void ShowTitle()
         {
+            paused = false;
+            Load(Mathf.Min(Save.Done, jobs.Count - 1), false);
+            hud.HideCard(); hud.Visible = false; SetTitleLook(true);
+        }
+
+        void OnPause()
+        {
+            if (state == State.Blast || state == State.Count || hud.OverlayOpen || screens.Open) return;
+            ShowPause();
+        }
+
+        void ShowPause()
+        {
+            paused = true;
+            hud.ShowCard(c => c.Tag($"JOB {Job.number}").Title("Paused").Buttons(
+                ("RESUME", true, Icon.Play, Resume),
+                ("Jobs", false, Icon.Grid, () => { screens.FromGame = true; screens.Map(); }),
+                ("Settings", false, Icon.Gear, () => { screens.FromGame = true; screens.Settings(); }),
+                ("Home", false, Icon.Home, () => { hud.HideCard(); screens.Home(); })));
+        }
+
+        void Resume() { paused = false; hud.HideCard(); }
+
+        /// <summary>Android back button (Escape on a keyboard).</summary>
+        void OnBack()
+        {
+            if (screens.Open) { if (!screens.Back()) Application.Quit(); }
+            else if (paused) Resume();
+            else if (hud.OverlayOpen) { hud.HideCard(); screens.Home(); }
+            else OnPause();
+        }
+
+        void Load(int i, bool intro = true)
+        {
+            paused = false;
             level = i;
             tut.Cancel();
             if (view != null) view.Destroy();
             if (simScene.IsValid()) SceneManager.UnloadSceneAsync(simScene);
             simScene = SceneManager.CreateScene($"Sim{simCounter++}", new CreateSceneParameters(LocalPhysicsMode.Physics2D));
             sim = new SimWorld(Job, i, simScene);
+            sky.sprite = Art.Background(i); mainCamera.backgroundColor = Art.ThemeFor(i).Top;
             view = new JobView(sim, world, worldCanvas, fx, sfx);
             sim.Blasted += OnBlast;
             sim.GroundThud += OnThud;
@@ -129,6 +171,7 @@ namespace Demolition
             maxC = Job.maxCharges; extraUsed = false; state = State.Plan;
             acc = 0; ts = 1; flashA = 0; cheer = 0; count = 0;
             hud.SetJob(Job, jobs.Count);
+            if (!intro) { UpdateUi(); return; }
             if (level == 0 && !Tutorial.Seen(TutKind.Basic)) { hud.HideCard(); tut.Start(TutKind.Basic, Time.unscaledTime); }
             else ShowIntro();
             UpdateUi();
@@ -145,23 +188,23 @@ namespace Demolition
             {
                 c.Tag($"JOB {j.number} OF {jobs.Count}").Title(j.title).Body(j.hint);
                 if (sim.Protected.Count > 0) c.Warn("Don't let rubble hit anything marked PROTECT!");
-                if (steel) c.Body("Blue steel blocks cannot take charges.", Materials.Hex(0xffd98a), 19);
-                if (cracked) c.Body("Cracked blocks are weak spots. A charge there blasts harder.", Materials.Hex(0xffd98a), 19);
+                if (steel) c.Body("Blue steel blocks cannot take charges.", Materials.Hex(0xffd98a), 23);
+                if (cracked) c.Body("Cracked blocks are weak spots. A charge there blasts harder.", Materials.Hex(0xffd98a), 23);
                 c.Body($"{j.maxCharges} charges  ·  3 stars with {j.par}");
-                c.Buttons(("LET'S GO", true, OnGo));
+                c.Buttons(("LET'S GO", true, Icon.Play, OnGo));
             });
         }
 
         void OnGo()
         {
-            hud.HideCard(); sfx.Click(500);
+            hud.HideCard();
             var k = KindHere;
             if ((level == 0 || sim.Protected.Count > 0) && !Tutorial.Seen(k)) tut.Start(k, Time.unscaledTime);
         }
 
         void UpdateUi()
         {
-            hud.SetButtons(state == State.Plan && charges.Count > 0, state == State.Plan && !extraUsed && !adOpen,
+            hud.SetButtons(state == State.Plan && charges.Count > 0, state == State.Plan && !extraUsed,
                 state != State.Blast && state != State.Count, state == State.Plan);
             hud.SetCharges(maxC, charges.Count, state != State.Plan);
             view.SetCharges(charges);
@@ -174,7 +217,7 @@ namespace Demolition
             var ptr = Pointer.current;
             if (ptr == null || !ptr.press.wasPressedThisFrame) return;
             Vector2 screen = ptr.position.ReadValue();
-            if (hud.OverlayOpen || hud.AdOpen || state != State.Plan) return;
+            if (screens.Open || hud.OverlayOpen || state != State.Plan) return;
             if (hud.PointerOverUi(screen)) return;
             Vector2 w = mainCamera.ScreenToWorldPoint(screen);
             Tap(SimWorld.ToPx(w));
@@ -182,7 +225,7 @@ namespace Demolition
 
         void Tap(Vector2 px)
         {
-            if (hud.OverlayOpen || hud.AdOpen || state != State.Plan) return;
+            if (screens.Open || hud.OverlayOpen || state != State.Plan) return;
             if (tut.Active)
             {
                 if (tut.step == 0) { tut.Step(1, Time.unscaledTime); return; }
@@ -190,16 +233,16 @@ namespace Demolition
             }
 
             for (int i = 0; i < charges.Count; i++)
-                if ((charges[i].PosPx - px).magnitude < 34) { charges.RemoveAt(i); sfx.TapOff(); UpdateUi(); return; }
+                if ((charges[i].PosPx - px).magnitude < 34) { charges.RemoveAt(i); sfx.Unplant(); UpdateUi(); return; }
 
             var hit = sim.BlockAt(px);
             if (hit == null) return;
             if (!hit.Chargeable) { tut.ShowNoSign(hit); sfx.Refuse(); return; }
-            if (charges.Contains(hit)) { charges.Remove(hit); sfx.TapOff(); UpdateUi(); return; }
+            if (charges.Contains(hit)) { charges.Remove(hit); sfx.Unplant(); UpdateUi(); return; }
             if (charges.Count >= maxC) { hud.Flash("No charges left. Tap one to move it."); return; }
-            charges.Add(hit);
+            charges.Add(hit); Haptics.Tap();
             if (tut.Active && tut.step == 1) { if (tut.kind == TutKind.Basic) tut.Step(2, Time.unscaledTime); else tut.End(); }
-            sfx.TapOn();
+            sfx.Plant();
             UpdateUi();
         }
 
@@ -231,16 +274,8 @@ namespace Demolition
 
         void OnExtra()
         {
-            if (adOpen || extraUsed || state != State.Plan) return;
-            StartCoroutine(FakeAd());
-        }
-
-        /// <summary>Stand-in for a rewarded ad (AdMob is postponed): 3 seconds, then +1 charge once per job.</summary>
-        IEnumerator FakeAd()
-        {
-            adOpen = true; UpdateUi();
-            for (int n = 3; n > 0; n--) { hud.ShowAd(n); yield return new WaitForSecondsRealtime(1); }
-            hud.HideAd(); adOpen = false;
+            if (extraUsed || state != State.Plan) return;
+            // A rewarded ad can go here later; for now the extra charge is free, once per job.
             maxC++; extraUsed = true; hud.Flash("+1 charge!");
             UpdateUi();
         }
@@ -251,6 +286,7 @@ namespace Demolition
         {
             state = State.Blast; ts = .28f; acc = 0;
             sim.Detonate(charges);
+            sfx.Collapse();
             UpdateUi();
         }
 
@@ -259,6 +295,7 @@ namespace Demolition
             shake = .5f; flashA = .5f;
             fx.Explosion(b.px);
             sfx.Boom();
+            Haptics.Blast();
         }
 
         void OnThud(Vector2 px, float v)
@@ -266,6 +303,7 @@ namespace Demolition
             sfx.Thud(v);
             fx.Dust(new Vector2(px.x, SimWorld.GY - 10), 5, 1.2f);
             shake = Mathf.Max(shake, .12f);
+            if (v > 12) Haptics.Thud();
         }
 
         void Evaluate()
@@ -276,25 +314,29 @@ namespace Demolition
             if (r.pass)
             {
                 int st = SimWorld.Stars(usedCharges, Job.par, r.scratched);
-                int best = Mathf.Max(PlayerPrefs.GetInt(BestKey, 0), level + 1);
-                PlayerPrefs.SetInt(BestKey, best); PlayerPrefs.Save();
-                sfx.Fanfare(); cheer = 3;
+                Save.Win(level, st);
+                sfx.Win(st); cheer = 3;
                 hud.ShowCard(c =>
                 {
-                    c.Tag($"JOB {Job.number} COMPLETE").Title("Clean demolition!").Stars(st).Body($"{usedCharges} charge{(usedCharges > 1 ? "s" : "")} used");
-                    if (r.scratched) c.Body("A little rubble scratched the house: -1 star", Materials.Hex(0xffd98a), 19);
-                    if (level + 1 < jobs.Count) c.Buttons(("NEXT JOB", true, () => Load(level + 1)), ("Replay", false, () => Load(level)));
-                    else c.Body("That is every job for now. More are coming!").Buttons(("Replay", false, () => Load(level)));
+                    c.Tag($"JOB {Job.number} COMPLETE").Title(st == 3 ? "Perfect blast!" : st == 2 ? "Nice work!" : "It's down!").Stars(st).Body($"{usedCharges} charge{(usedCharges > 1 ? "s" : "")} used");
+                    if (usedCharges > Job.par) c.Body($"3 stars: use {Job.par} or fewer", Materials.Hex(0xffd98a), 23);
+                    if (r.scratched) c.Body("A little rubble scratched something you protect: -1 star", Materials.Hex(0xffd98a), 23);
+                    if (level + 1 < jobs.Count) c.Buttons(("NEXT JOB", true, Icon.Play, () => Load(level + 1)), ("Again", false, Icon.Replay, () => Load(level)), ("Jobs", false, Icon.Grid, OpenMap));
+                    else c.Body("You brought down every building in town!").Buttons(("ALL JOBS", true, Icon.Grid, OpenMap), ("Again", false, Icon.Replay, () => Load(level)));
                 });
             }
             else
             {
-                hud.ShowCard(c => c.Tag($"JOB {Job.number}").Title(r.houseHit ? "Oops! The house!" : "Still standing")
+                hud.ShowCard(c => c.Tag($"JOB {Job.number}").Title(r.houseHit ? "Oops! Direct hit!" : "Still standing")
                     .Body(r.houseHit ? "A big block smashed into something marked PROTECT. Make the building fall away from it." : "Part of the building is above the line.")
-                    .Buttons(("TRY AGAIN", true, () => Load(level))));
+                    .Buttons(("TRY AGAIN", true, Icon.Replay, Retry), ("Jobs", false, Icon.Grid, OpenMap)));
+                sfx.Lose();
             }
             UpdateUi();
         }
+
+        void Retry() { Load(level, false); hud.HideCard(); }
+        void OpenMap() { hud.HideCard(); screens.Home(); screens.Map(); }
 
         // ------------------------------------------------------------------ hooks for the demo/test driver
 
@@ -302,7 +344,9 @@ namespace Demolition
         public string StateName => state.ToString();
         public bool CardOpen => hud.OverlayOpen;
         public int Level => level;
-        public void TestLoad(int i) { Load(i); }
+        public void TestLoad(int i) { PlayJob(i); }
+        public Screens Menus => screens;
+        public void TestPause() => OnPause();
         public void TestGo() { if (hud.OverlayOpen) OnGo(); }
         public void TestDetonate() => OnDetonate();
         public void TestHelp() => OnHelp();
@@ -315,7 +359,7 @@ namespace Demolition
 
         void FitCamera()
         {
-            float aspect = (float)Screen.width / Mathf.Max(1, Screen.height);
+            float aspect = (float)mainCamera.pixelWidth / Mathf.Max(1, mainCamera.pixelHeight);
             float half = Mathf.Max(Hud.RefH / 200f, SimWorld.W / 200f / aspect);
             mainCamera.orthographicSize = half;
             float bottom = (SimWorld.GY - SimWorld.H - 150) / SimWorld.PPU;
@@ -328,6 +372,7 @@ namespace Demolition
             float now = Time.unscaledTime, dt = Mathf.Min(.033f, Time.unscaledDeltaTime);
             hud.Layout();
             HandlePointer();
+            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) OnBack();
 
             if (state == State.Count)
             {
@@ -364,11 +409,13 @@ namespace Demolition
             view.Tick(now, alpha, state == State.Plan, state == State.Count);
             TickCrowd(now);
             hud.GlowDetonate = tut.WantsDetonateGlow;
-            var det = hud.DetonateRect;
-            Vector2 detPx = new Vector2(det.anchoredPosition.x + det.sizeDelta.x / 2, SimWorld.H + 75);
-            tut.Tick(sim, view, now, dt, state == State.Plan && !hud.OverlayOpen, level == 0 && state == State.Plan && charges.Count == 0 && !hud.OverlayOpen, detPx);
+            Vector2 detPx = SimWorld.ToPx(hud.DetonateWorld);
+            bool planning = state == State.Plan && !hud.OverlayOpen && !screens.Open;
+            tut.Tick(sim, view, now, dt, planning, planning && level == 0 && state == State.Plan && charges.Count == 0, detPx);
             hud.Tick(now, dt, state == State.Plan && charges.Count == 0 && !tut.Active && !hud.OverlayOpen, state == State.Count ? count : 0, countT / .45f);
             hud.TickPops(dt);
+            sfx.Tick(dt);
+            screens.Tick(dt);
         }
     }
 }

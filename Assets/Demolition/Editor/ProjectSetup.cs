@@ -55,6 +55,36 @@ namespace Demolition.EditorTools
             Debug.Log("Main scene created.");
         }
 
+        const string AudioDir = "Assets/Demolition/Audio";
+
+        /// <summary>Import settings for the clips, the SoundSet asset, and its link in the main scene. Keeps clips you swapped in.</summary>
+        [MenuItem("Demolition/Setup/Sounds")]
+        public static void SetupSounds()
+        {
+            string p = AudioDir + "/SoundSet.asset";
+            var set = AssetDatabase.LoadAssetAtPath<View.SoundSet>(p);
+            if (set == null) { set = ScriptableObject.CreateInstance<View.SoundSet>(); AssetDatabase.CreateAsset(set, p); }
+            foreach (var f in typeof(View.SoundSet).GetFields())
+            {
+                bool music = f.Name.StartsWith("music");
+                string clip = $"{AudioDir}/{(music ? "music_" + f.Name.Substring(5).ToLowerInvariant() : f.Name)}.wav";
+                if (!(AssetImporter.GetAtPath(clip) is AudioImporter ai)) continue;
+                var s = ai.defaultSampleSettings;
+                s.loadType = music ? AudioClipLoadType.CompressedInMemory : AudioClipLoadType.DecompressOnLoad;
+                s.compressionFormat = music ? AudioCompressionFormat.Vorbis : AudioCompressionFormat.ADPCM;
+                s.quality = .7f; s.preloadAudioData = true;
+                ai.defaultSampleSettings = s; ai.SaveAndReimport();
+                if (!(f.GetValue(set) as AudioClip)) f.SetValue(set, AssetDatabase.LoadAssetAtPath<AudioClip>(clip));
+            }
+            EditorUtility.SetDirty(set); AssetDatabase.SaveAssets();
+            var scene = EditorSceneManager.OpenScene(ScenePath);
+            // load again: opening a scene can unload the asset
+            Object.FindAnyObjectByType<GameController>().soundSet = AssetDatabase.LoadAssetAtPath<View.SoundSet>(p);
+            EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene);
+            Debug.Log("Sounds ready.");
+            if (Application.isBatchMode) EditorApplication.Exit(0);
+        }
+
         public static void BatchSetup()
         {
             CreateJobAssets();

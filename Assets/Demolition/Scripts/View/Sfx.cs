@@ -1,107 +1,90 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace Demolition.View
 {
-    /// <summary>Optional real sound overrides; empty fields use the code-generated placeholder sounds.</summary>
-    [CreateAssetMenu(menuName = "Demolition/Sound Set", fileName = "SoundSet")]
-    public class SoundSet : ScriptableObject
-    {
-        public AudioClip boom, thud, glass, tapOn, tapOff, refuse, beep, go, fanfare, cheer;
-    }
-
-    /// <summary>Placeholder sounds synthesised at start-up, same recipes as the prototype's WebAudio code.</summary>
+    /// <summary>Plays effects on a few rotating voices (so each can have its own pitch) and fades between two music tracks.</summary>
     public sealed class Sfx
     {
-        readonly AudioSource src;
-        readonly MonoBehaviour host;
-        readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
-        const int SR = 44100;
-        public SoundSet overrides;
+        const float MusicVolume = .38f;
+        readonly SoundSet set;
+        readonly AudioSource[] voices = new AudioSource[10];
+        readonly AudioSource music;
+        AudioClip wanted;
+        int next;
+        float duck, lastThud, lastGlass;
 
-        public Sfx(MonoBehaviour host)
+        public Sfx(MonoBehaviour host, SoundSet set)
         {
-            this.host = host;
-            src = host.gameObject.AddComponent<AudioSource>();
-            src.playOnAwake = false;
+            this.set = set;
+            for (int i = 0; i < voices.Length; i++) voices[i] = NewSource(host);
+            music = NewSource(host);
+            music.loop = true; music.volume = 0; music.priority = 0;
         }
 
-        AudioClip Clip(string key, float dur, System.Func<int, int, float> gen)
+        static AudioSource NewSource(MonoBehaviour host)
         {
-            if (clips.TryGetValue(key, out var c)) return c;
-            int n = (int)(SR * dur);
-            var data = new float[n];
-            for (int i = 0; i < n; i++) data[i] = gen(i, n);
-            c = AudioClip.Create(key, n, 1, SR, false);
-            c.SetData(data, 0);
-            clips[key] = c;
-            return c;
+            var s = host.gameObject.AddComponent<AudioSource>();
+            s.playOnAwake = false; s.spatialBlend = 0;
+            return s;
         }
 
-        AudioClip Noise(string key, float dur, float freq, float vol, bool highpass)
+        void Play(AudioClip c, float vol = 1, float pitch = 1, float delay = 0)
         {
-            var rnd = new System.Random(key.GetHashCode());
-            float a = 1 - Mathf.Exp(-2 * Mathf.PI * freq / SR), lp = 0;
-            return Clip(key, dur, (i, n) =>
-            {
-                float x = (float)(rnd.NextDouble() * 2 - 1) * Mathf.Pow(1 - (float)i / n, 2);
-                lp += a * (x - lp);
-                return (highpass ? x - lp : lp) * vol;
-            });
+            if (c == null || !Save.Sound) return;
+            var s = voices[next]; next = (next + 1) % voices.Length;
+            s.clip = c; s.volume = vol; s.pitch = pitch;
+            if (delay > 0) s.PlayDelayed(delay); else s.Play();
         }
-
-        AudioClip Tone(string key, float f0, float dur, float vol, string type, float f1 = 0)
-        {
-            double ph = 0;
-            return Clip(key, dur, (i, n) =>
-            {
-                float t = (float)i / SR;
-                float f = f1 > 0 ? f0 * Mathf.Pow(f1 / f0, t / dur) : f0;
-                ph += f / SR;
-                float frac = (float)(ph - System.Math.Floor(ph));
-                float w = type == "square" ? (frac < .5f ? 1 : -1) : type == "triangle" ? 4 * Mathf.Abs(frac - .5f) - 1 : Mathf.Sin((float)(ph * 2 * System.Math.PI));
-                float env = Mathf.Exp(Mathf.Log(.001f / vol) * t / dur) * vol;
-                return w * env;
-            });
-        }
-
-        void Play(AudioClip c, float vol = 1) { if (c != null) src.PlayOneShot(c, vol); }
 
         public void Boom()
         {
-            if (overrides && overrides.boom) { Play(overrides.boom); return; }
-            Play(Noise("boomN", 1.6f, 800, 1, false), .9f);
-            Play(Tone("boomT", 80, .8f, .6f, "sine", 30));
-        }
-        public void Thud(float v) { if (Random.value < .5f) Play(overrides && overrides.thud ? overrides.thud : Noise("thud", .3f, 260, 1, false), Mathf.Min(.4f, v / 25f) * 2); }
-        public void Glass() { if (Random.value < .35f) Play(overrides && overrides.glass ? overrides.glass : Noise("tink", .18f, 5000, .5f, true), .3f); }
-        public void Click(int f) => Play(Tone("click" + f, f, .07f, .1f, "square"), 1);
-        public void TapOn() { if (overrides && overrides.tapOn) Play(overrides.tapOn); else Click(700); }
-        public void TapOff() { if (overrides && overrides.tapOff) Play(overrides.tapOff); else Click(300); }
-        public void Refuse() { if (overrides && overrides.refuse) Play(overrides.refuse); else Click(160); }
-        public void Beep(bool go) => Play(go ? (overrides && overrides.go ? overrides.go : Tone("beep1320", 1320, .15f, .12f, "square")) : (overrides && overrides.beep ? overrides.beep : Tone("beep660", 660, .15f, .12f, "square")));
-
-        public void Fanfare()
-        {
-            if (overrides && overrides.fanfare) { Play(overrides.fanfare); return; }
-            host.StartCoroutine(FanfareCo());
+            Play(Random.value < .5f ? set.boom1 : set.boom2, 1, Random.Range(.92f, 1.06f));
+            duck = 2.5f;
         }
 
-        IEnumerator FanfareCo()
+        /// <summary>Long rumble of the building coming down.</summary>
+        public void Collapse() => Play(set.collapse, .8f, Random.Range(.95f, 1.05f), .25f);
+
+        public void Thud(float speed)
         {
-            foreach (var f in new[] { 523, 659, 784, 1047 })
-            {
-                Play(Tone("tri" + f, f, .4f, .12f, "triangle"));
-                yield return new WaitForSecondsRealtime(.11f);
-            }
+            if (Time.unscaledTime - lastThud < .07f) return;
+            lastThud = Time.unscaledTime;
+            Play(set.thud, Mathf.Clamp(speed / 25f, .15f, .8f), Random.Range(.8f, 1.15f));
         }
 
-        public void Prewarm()
+        public void Glass()
         {
-            Noise("boomN", 1.6f, 800, 1, false); Tone("boomT", 80, .8f, .6f, "sine", 30); Noise("thud", .3f, 260, 1, false);
-            Noise("tink", .18f, 5000, .5f, true); Tone("click700", 700, .07f, .1f, "square"); Tone("click300", 300, .07f, .1f, "square");
-            Tone("click160", 160, .07f, .1f, "square"); Tone("beep660", 660, .15f, .12f, "square"); Tone("beep1320", 1320, .15f, .12f, "square");
+            if (Time.unscaledTime - lastGlass < .09f) return;
+            lastGlass = Time.unscaledTime;
+            Play(set.glass, .4f, Random.Range(.85f, 1.2f));
+        }
+
+        public void Button() => Play(set.button, .7f);
+        public void Plant() => Play(set.plant, .9f);
+        public void Unplant() => Play(set.unplant, .8f);
+        public void Refuse() => Play(set.refuse, .8f);
+        public void Beep(bool go) => Play(go ? set.go : set.beep, .7f);
+        public void Lose() { Play(set.lose, .8f); duck = 1.5f; }
+
+        /// <summary>Jingle, cheering crowd, and one rising chime as each star lands.</summary>
+        public void Win(int stars)
+        {
+            Play(set.win, .8f); Play(set.cheer, .7f); duck = 2.5f;
+            for (int i = 0; i < stars; i++) Play(set.star, .6f, 1 + i * .122f, .3f + i * .18f);
+        }
+
+        public void Music(bool menu) => wanted = menu ? set.musicMenu : set.musicGame;
+
+        /// <summary>Fades music in and out, and lowers it under blasts and jingles.</summary>
+        public void Tick(float dt)
+        {
+            duck = Mathf.Max(0, duck - dt);
+            bool swap = music.clip != wanted;
+            float target = !Save.Music || swap ? 0 : MusicVolume * (duck > 0 ? .3f : 1);
+            music.volume = Mathf.MoveTowards(music.volume, target, dt * .8f);
+            if (swap && music.volume <= 0) music.clip = wanted;
+            if (Save.Music && music.clip != null && !music.isPlaying) music.Play();
+            else if (!Save.Music && music.isPlaying && music.volume <= 0) music.Pause();
         }
     }
 }

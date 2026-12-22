@@ -147,6 +147,8 @@ namespace Demolition.View
             lineLabelText = Ui.Text(Ui.Stretch("t", lineLabel), "", 17, Materials.Hex(0x3a2200));
         }
 
+        public void ShowLine(bool on) { foreach (var d in dashes) d.enabled = on; lineLabel.gameObject.SetActive(on); }
+
         void TickLine(float now, bool planning)
         {
             float line = sim.Job.line;

@@ -6,26 +6,26 @@ using UnityEngine.UI;
 
 namespace Demolition.View
 {
-    /// <summary>Screen UI: top bar, charge counter, hints, countdown, bottom buttons, result cards, fake ad.</summary>
+    /// <summary>Screen UI: top bar, charge counter, hints, countdown, bottom buttons, result cards.</summary>
     public sealed class Hud
     {
         public const float RefW = 720, RefH = 1430;   // 1280 design area + 150 px button bar
 
         public Canvas canvas, overlayCanvas;
-        public Button help, reset, detonate, extra;
+        public Button pause, help, reset, detonate, extra;
+        public RectTransform menuRoot;
+        RectTransform safeRoot, topFade;
         Text title, subJob, subPar, hint, flash, countdown;
-        RectTransform chargesRow, hintPill, detonateGlow, starsRow, subRow, overlayRoot, adRoot;
-        Text adCount;
+        RectTransform chargesRow, hintPill, detonateGlow, starsRow, subRow, overlayRoot;
         readonly List<Image> chargeIcons = new List<Image>();
         float flashLife;
         readonly CanvasScaler scaler, overlayScaler;
         readonly List<RaycastResult> hits = new List<RaycastResult>();
 
         public bool OverlayOpen => overlayRoot != null && overlayRoot.gameObject.activeSelf;
-        public bool AdOpen => adRoot.gameObject.activeSelf;
         public bool GlowDetonate;
 
-        public Hud(Transform parent, Camera cam, Action onHelp, Action onReset, Action onDetonate, Action onExtra)
+        public Hud(Transform parent, Camera cam, Action onPause, Action onHelp, Action onReset, Action onDetonate, Action onExtra)
         {
             if (EventSystem.current == null)
             {
@@ -33,15 +33,18 @@ namespace Demolition.View
                 es.transform.SetParent(parent, false);
             }
             canvas = NewCanvas("Hud", parent, cam, 100, out scaler);
-            var root = canvas.transform;
+            safeRoot = Ui.Stretch("Safe", canvas.transform);
+            Transform root = safeRoot;
 
             // top bar
-            var top = Ui.Rect("TopFade", root, new Vector2(.5f, 1), new Vector2(.5f, 1), Vector2.zero, new Vector2(0, 130));
-            top.anchorMin = new Vector2(0, 1); top.anchorMax = new Vector2(1, 1); top.sizeDelta = new Vector2(0, 130);
+            var top = Ui.Rect("TopFade", canvas.transform, new Vector2(.5f, 1), new Vector2(.5f, 1), Vector2.zero, new Vector2(0, 130));
+            top.anchorMin = new Vector2(0, 1); top.anchorMax = new Vector2(1, 1); top.sizeDelta = new Vector2(0, 220);
+            top.SetAsFirstSibling();
             Ui.Image(top, Ui.VerticalFade(new Color(.047f, .031f, .094f, .85f), new Color(.047f, .031f, .094f, 0)), Color.white);
-            title = Ui.Label("Title", root, new Vector2(0, 1), new Vector2(0, 1), new Vector2(26, -18), new Vector2(460, 52), "", 40, Ui.Ink, TextAnchor.MiddleLeft);
+            title = Ui.Label("Title", root, new Vector2(0, 1), new Vector2(0, 1), new Vector2(104, -20), new Vector2(400, 48), "", 36, Ui.Ink, TextAnchor.MiddleLeft);
+            pause = Ui.Button("Pause", root, new Vector2(0, 1), new Vector2(0, 1), new Vector2(20, -22), new Vector2(70, 70), Materials.Hex(0x3d3260), "", 10, onPause, Icon.Pause);
             Ui.DropShadow(title, new Color(0, 0, 0, .5f), 3);
-            subRow = Ui.Rect("Sub", root, new Vector2(0, 1), new Vector2(0, 1), new Vector2(28, -70), new Vector2(400, 28));
+            subRow = Ui.Rect("Sub", root, new Vector2(0, 1), new Vector2(0, 1), new Vector2(106, -67), new Vector2(400, 28));
             var hl = subRow.gameObject.AddComponent<HorizontalLayoutGroup>();
             hl.childAlignment = TextAnchor.MiddleLeft; hl.spacing = 4; hl.childControlWidth = true; hl.childControlHeight = false; hl.childForceExpandWidth = false;
             subJob = SubText("Job");
@@ -50,10 +53,10 @@ namespace Demolition.View
             for (int i = 0; i < 3; i++) Ui.Image(Ui.Rect("s", starsRow, new Vector2(0, .5f), new Vector2(0, .5f), new Vector2(i * 21, 0), new Vector2(20, 20)), Art.Star, Ui.Haz);
             subPar = SubText("Par");
 
-            chargesRow = Ui.Rect("Charges", root, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-24, -30), new Vector2(300, 40));
+            chargesRow = Ui.Rect("Charges", root, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-24, -34), new Vector2(300, 40));
 
             hintPill = Ui.Rect("Hint", root, new Vector2(.5f, 1), new Vector2(.5f, 1), new Vector2(0, -146), new Vector2(440, 40));
-            Ui.Image(hintPill, Art.Rounded, new Color(.047f, .031f, .094f, .7f));
+            Ui.Image(hintPill, Art.Rounded, new Color(.047f, .031f, .094f, .78f));
             hint = Ui.Text(Ui.Rect("T", hintPill, new Vector2(.5f, .5f), new Vector2(.5f, .5f), Vector2.zero, new Vector2(440, 40)), "Tap the building to plant a charge", 22, Color.white);
 
             flash = Ui.Label("Flash", root, new Vector2(.5f, 1), new Vector2(.5f, 1), new Vector2(0, -196), new Vector2(680, 40), "", 26, Materials.Hex(0xffd98a));
@@ -63,26 +66,24 @@ namespace Demolition.View
 
             // bottom bar
             var bar = Ui.Rect("Bar", root, new Vector2(.5f, 0), new Vector2(.5f, 0), Vector2.zero, new Vector2(RefW, 150));
-            float y = 75, h = 66;
-            var panel = Materials.Hex(0x241f35); var sh = Materials.Hex(0x0e0b18);
-            help = Ui.Button("Help", bar, new Vector2(0, 0), new Vector2(0, .5f), new Vector2(16, y), new Vector2(60, h), panel, sh, "?", 34, onHelp);
-            reset = Ui.Button("Reset", bar, new Vector2(0, 0), new Vector2(0, .5f), new Vector2(86, y), new Vector2(128, h), panel, sh, "Reset", 24, onReset);
-            var detW = RefW - 16 - 60 - 10 - 128 - 10 - 170 - 10 - 16;
-            detonateGlow = Ui.Rect("Glow", bar, new Vector2(0, 0), new Vector2(.5f, .5f), new Vector2(224 + detW / 2, y), new Vector2(detW + 24, h + 24));
+            float y = 78, h = 78;
+            var panel = Materials.Hex(0x3d3260);
+            help = Ui.Button("Help", bar, new Vector2(0, 0), new Vector2(0, .5f), new Vector2(18, y), new Vector2(76, h), panel, "", 10, onHelp, Icon.Help);
+            reset = Ui.Button("Reset", bar, new Vector2(0, 0), new Vector2(0, .5f), new Vector2(104, y), new Vector2(76, h), panel, "", 10, onReset, Icon.Replay);
+            const float detX = 192, detW = 346;
+            detonateGlow = Ui.Rect("Glow", bar, new Vector2(0, 0), new Vector2(.5f, .5f), new Vector2(detX + detW / 2, y), new Vector2(detW + 24, h + 24));
             Ui.Image(detonateGlow, Art.Rounded, new Color(1, .78f, .18f, .6f));
-            detonate = Ui.Button("Detonate", bar, new Vector2(0, 0), new Vector2(0, .5f), new Vector2(224, y), new Vector2(detW, h), Materials.Hex(0xf0562a), Materials.Hex(0x8e2208), "DETONATE", 30, onDetonate);
-            extra = Ui.Button("Extra", bar, new Vector2(1, 0), new Vector2(1, .5f), new Vector2(-16, y), new Vector2(170, h), Materials.Hex(0x3fb870), Materials.Hex(0x1b5e36), "+1 charge", 24, onExtra);
+            detonate = Ui.Button("Detonate", bar, new Vector2(0, 0), new Vector2(0, .5f), new Vector2(detX, y), new Vector2(detW, h), Materials.Hex(0xf0562a), "DETONATE", 42, onDetonate);
+            extra = Ui.Button("Extra", bar, new Vector2(1, 0), new Vector2(1, .5f), new Vector2(-18, y), new Vector2(152, h), Materials.Hex(0x2fa866), "+1", 38, onExtra);
+            var ex = extra.targetGraphic.transform;
+            ex.Find("Label").GetComponent<RectTransform>().anchoredPosition = new Vector2(-28, 1);
+            Ui.Image(Ui.Rect("Icon", ex, new Vector2(.5f, .5f), new Vector2(.5f, .5f), new Vector2(36, 1), new Vector2(36, 41)), Art.ChargeIcon, Color.white);
 
-            // overlays (cards, fake ad) sit above the tutorial layer
+            // overlays (menus, cards) sit above the tutorial layer
             overlayCanvas = NewCanvas("Overlay", parent, cam, 300, out overlayScaler);
             overlayRoot = Ui.Stretch("Card", overlayCanvas.transform);
             overlayRoot.gameObject.SetActive(false);
-            adRoot = Ui.Stretch("Ad", overlayCanvas.transform);
-            Ui.Image(adRoot, Art.White, new Color(0, 0, 0, .92f), true);
-            Ui.Label("t1", adRoot, new Vector2(.5f, .5f), new Vector2(.5f, .5f), new Vector2(0, 90), new Vector2(600, 40), "Test ad: a rewarded video would play here", 22, new Color(.75f, .75f, .75f));
-            adCount = Ui.Label("n", adRoot, new Vector2(.5f, .5f), new Vector2(.5f, .5f), new Vector2(0, 0), new Vector2(200, 120), "3", 90, Color.white);
-            Ui.Label("t2", adRoot, new Vector2(.5f, .5f), new Vector2(.5f, .5f), new Vector2(0, -80), new Vector2(600, 40), "Reward arrives when it ends", 22, new Color(.75f, .75f, .75f));
-            adRoot.gameObject.SetActive(false);
+            menuRoot = Ui.Stretch("Menus", overlayCanvas.transform);
             Layout();
         }
 
@@ -109,11 +110,18 @@ namespace Demolition.View
         /// <summary>Match width on tall phones, height on wide screens, so 1 canvas unit = 1 design pixel = 0.01 world units.</summary>
         public void Layout()
         {
-            float m = (float)Screen.width / Screen.height > RefW / RefH ? 1 : 0;
+            float m = (float)canvas.worldCamera.pixelWidth / canvas.worldCamera.pixelHeight > RefW / RefH ? 1 : 0;
             scaler.matchWidthOrHeight = m; overlayScaler.matchWidthOrHeight = m;
+            // keep buttons clear of the notch and the gesture bar
+            var sa = Screen.safeArea; float k = canvas.scaleFactor;
+            float top = (Screen.height - sa.yMax) / k, bottom = Mathf.Max(0, sa.yMin / k - 24);
+            safeRoot.offsetMax = menuRoot.offsetMax = new Vector2(0, -top);
+            safeRoot.offsetMin = menuRoot.offsetMin = new Vector2(0, bottom);
         }
 
         // ------------------------------------------------------------------ per job / per frame
+
+        public bool Visible { set => canvas.enabled = value; }
 
         public void SetJob(JobData j, int total)
         {
@@ -140,6 +148,7 @@ namespace Demolition.View
 
         public void SetButtons(bool canDetonate, bool canExtra, bool canReset, bool canHelp)
         {
+            pause.interactable = canReset;
             detonate.interactable = canDetonate; extra.interactable = canExtra; reset.interactable = canReset; help.interactable = canHelp;
         }
 
@@ -167,14 +176,14 @@ namespace Demolition.View
             return hits.Count > 0;
         }
 
-        public RectTransform DetonateRect => (RectTransform)detonate.transform;
+        public Vector3 DetonateWorld => ((RectTransform)detonate.transform).TransformPoint(((RectTransform)detonate.transform).rect.center);
 
         // ------------------------------------------------------------------ cards
 
         public sealed class Card
         {
             internal RectTransform box; internal Hud hud;
-            float y;
+            float y = 34;
             void Place(RectTransform r, float h) { r.anchoredPosition = new Vector2(0, -y); r.sizeDelta = new Vector2(r.sizeDelta.x, h); y += h + 12; }
             RectTransform Row(string n, float w) => Ui.Rect(n, box, new Vector2(.5f, 1), new Vector2(.5f, 1), Vector2.zero, new Vector2(w, 10));
 
@@ -191,46 +200,57 @@ namespace Demolition.View
                 var t = Ui.Text(r, s, 46, Ui.Haz); Ui.Outline(t, Materials.Hex(0x8a3b0d), 3); Ui.DropShadow(t, new Color(0, 0, 0, .5f), 6);
                 return this;
             }
-            public Card Body(string s, Color? c = null, int size = 22)
+            public Card Body(string s, Color? c = null, int size = 26)
             {
-                var r = Row("Body", 560); var t = Ui.Text(r, s, size, c ?? Materials.Hex(0xe8def5));
+                var r = Row("Body", 530); var t = Ui.Text(r, s, size, c ?? Materials.Hex(0xe8def5));
                 t.fontStyle = FontStyle.Normal;
                 Place(r, Mathf.Max(30, t.preferredHeight + 4));
                 return this;
             }
             public Card Warn(string s)
             {
-                var r = Row("Warn", 560); var t = Ui.Text(Ui.Stretch("t", r), s, 21, Color.white);
+                var r = Row("Warn", 540); var t = Ui.Text(Ui.Rect("t", r, new Vector2(.5f, .5f), new Vector2(.5f, .5f), Vector2.zero, new Vector2(510, 40)), s, 24, Color.white);
                 float h = Mathf.Max(44, t.preferredHeight + 18); Place(r, h);
-                var bg = Ui.Image(r, Art.Rounded, Materials.Hex(0x1fb866)); Ui.DropShadow(bg, Materials.Hex(0x0e6b3a), 3);
-                t.transform.SetAsLastSibling();
+                var bg = Ui.Image(r, Art.Rounded, Materials.Hex(0x1f8f55));
                 return this;
             }
             public Card Stars(int n)
             {
-                var r = Row("Stars", 240); Place(r, 76);
+                var r = Row("Stars", 330); Place(r, 118);
                 for (int i = 0; i < 3; i++)
                 {
-                    var s = Ui.Image(Ui.Rect("s", r, new Vector2(.5f, .5f), new Vector2(.5f, .5f), new Vector2((i - 1) * 78, 0), new Vector2(68, 68)), Art.Star, i < n ? Ui.Haz : Materials.Hex(0x4a3f63));
+                    var s = Ui.Image(Ui.Rect("s", r, new Vector2(.5f, .5f), new Vector2(.5f, .5f), new Vector2((i - 1) * 108, i == 1 ? 8 : -6), i == 1 ? new Vector2(112, 112) : new Vector2(92, 92)), Art.Star, i < n ? Ui.Haz : Materials.Hex(0x4a3f63));
                     if (i < n) { Ui.DropShadow(s, Materials.Hex(0xa45a00), 4); hud.pops.Add((s.rectTransform, .15f + i * .18f)); }
                 }
                 return this;
             }
-            public Card Buttons(params (string label, bool primary, Action a)[] bs)
+            /// <summary>One wide main button, with the smaller ones in a row under it.</summary>
+            public Card Buttons(params (string label, bool primary, Icon icon, Action a)[] bs)
             {
-                var r = Row("Buttons", 560); Place(r, 72);
-                float total = 0; foreach (var b in bs) total += b.primary ? 260 : 170; total += (bs.Length - 1) * 12;
-                float x = -total / 2;
+                y += 8; int small = 0;
+                foreach (var b in bs) if (!b.primary) small++;
                 foreach (var b in bs)
-                {
-                    float w = b.primary ? 260 : 170;
-                    Ui.Button(b.label, r, new Vector2(.5f, .5f), new Vector2(0, .5f), new Vector2(x, 0), new Vector2(w, 66),
-                        b.primary ? Materials.Hex(0xf0562a) : Materials.Hex(0x241f35), b.primary ? Materials.Hex(0x8e2208) : Materials.Hex(0x0e0b18), b.label, b.primary ? 28 : 22, b.a);
-                    x += w + 12;
-                }
+                    if (b.primary)
+                    {
+                        var r = Row("Main", 420); Place(r, 96);
+                        Ui.Button(b.label, r, new Vector2(.5f, .5f), new Vector2(.5f, .5f), Vector2.zero, new Vector2(420, 92), Materials.Hex(0xf0562a), b.label, 38, b.a, b.icon);
+                    }
+                if (small == 0) return this;
+                var row = Row("Small", 540); Place(row, 82); const float w = 172, gap = 12; float x = -(small * w + (small - 1) * gap) / 2; 
+                foreach (var b in bs)
+                    if (!b.primary)
+                    {
+                        Ui.Button(b.label, row, new Vector2(.5f, .5f), new Vector2(0, .5f), new Vector2(x, 0), new Vector2(w, 76), Materials.Hex(0x4a3d74), b.label, 21, b.a, b.icon);
+                        x += w + gap;
+                    }
                 return this;
             }
-            internal void Finish() { box.sizeDelta = new Vector2(620, y); box.anchoredPosition = new Vector2(0, y / 2); }
+            internal void Finish()
+            {
+                y += 22;
+                Ui.Panel(Ui.Stretch("Panel", box), Materials.Hex(0x2a2047)).transform.SetAsFirstSibling();
+                box.sizeDelta = new Vector2(620, y); box.anchoredPosition = new Vector2(0, y / 2);
+            }
         }
 
         readonly List<(RectTransform rt, float delay)> pops = new List<(RectTransform, float)>();
@@ -268,9 +288,5 @@ namespace Demolition.View
 
         static float BackOut(float t) { const float c = 1.8f; t -= 1; return t * t * ((c + 1) * t + c) + 1; }
 
-        // ------------------------------------------------------------------ fake rewarded ad (AdMob comes later)
-
-        public void ShowAd(int n) { adRoot.gameObject.SetActive(true); adCount.text = n.ToString(); }
-        public void HideAd() => adRoot.gameObject.SetActive(false);
     }
 }
