@@ -21,6 +21,16 @@ namespace Demolition.EditorTools
             if (Application.isBatchMode) EditorApplication.Exit(ok ? 0 : 1);
         }
 
+        [MenuItem("Demolition/Setup/Ad Settings")]
+        public static void AdSettingsAsset()
+        {
+            const string p = "Assets/Demolition/Resources/AdSettings.asset";
+            var a = AssetDatabase.LoadAssetAtPath<AdSettings>(p);
+            if (a == null) { System.IO.Directory.CreateDirectory("Assets/Demolition/Resources"); AssetDatabase.CreateAsset(a = ScriptableObject.CreateInstance<AdSettings>(), p); AssetDatabase.SaveAssets(); }
+            Selection.activeObject = a;
+            if (Application.isBatchMode) EditorApplication.Exit(0);
+        }
+
         static bool Make(string name, string platform, bool development, bool appBundle)
         {
             var p = Load(name);

@@ -13,6 +13,7 @@ namespace Demolition.View
 
         public Canvas canvas, overlayCanvas;
         public Button pause, help, reset, detonate, extra;
+        GameObject adTag;
         public RectTransform menuRoot;
         RectTransform safeRoot, topFade;
         Text title, subJob, subPar, hint, flash, countdown;
@@ -78,6 +79,10 @@ namespace Demolition.View
             var ex = extra.targetGraphic.transform;
             ex.Find("Label").GetComponent<RectTransform>().anchoredPosition = new Vector2(-28, 1);
             Ui.Image(Ui.Rect("Icon", ex, new Vector2(.5f, .5f), new Vector2(.5f, .5f), new Vector2(36, 1), new Vector2(36, 41)), Art.ChargeIcon, Color.white);
+            var tag = Ui.Rect("AdTag", ex, new Vector2(1, 1), new Vector2(1, .5f), new Vector2(6, 2), new Vector2(50, 28));
+            Ui.Image(tag, Art.Rounded, Ui.Yellow);
+            Ui.Text(Ui.Stretch("t", tag), "AD", 19, Materials.Hex(0x3a2208));
+            adTag = tag.gameObject; adTag.SetActive(false);
 
             // overlays (menus, cards) sit above the tutorial layer
             overlayCanvas = NewCanvas("Overlay", parent, cam, 300, out overlayScaler);
@@ -151,6 +156,9 @@ namespace Demolition.View
             pause.interactable = canReset;
             detonate.interactable = canDetonate; extra.interactable = canExtra; reset.interactable = canReset; help.interactable = canHelp;
         }
+
+        /// <summary>Marks the +1 button when pressing it plays an ad.</summary>
+        public void ShowAdTag(bool on) { if (adTag.activeSelf != on) adTag.SetActive(on); }
 
         public void Flash(string s) { flash.text = s; flashLife = 1.8f; }
 

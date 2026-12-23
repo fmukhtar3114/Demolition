@@ -1,7 +1,7 @@
 {
     "name": "Demolition.Runtime",
     "rootNamespace": "Demolition",
-    "references": ["Unity.InputSystem", "UnityEngine.UI"],
+    "references": ["Unity.InputSystem", "UnityEngine.UI", "Unity.LevelPlay"],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

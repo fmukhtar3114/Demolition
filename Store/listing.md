@@ -34,7 +34,7 @@ FEATURES
 • Cracked weak spots that blast harder
 • Houses and cars to keep safe
 • Crashes, cheers and music, with separate sound and music switches
-• No ads and no in-app purchases
+• No in-app purchases and no forced ads: only an optional ad for an extra charge
 • Plays offline
 
 Every job can be beaten with 3 stars. Can you find the perfect blast?
@@ -68,10 +68,26 @@ You are the one declaring these, so check each against the form's own wording.
 |---|---|
 | Category | Game, Puzzle |
 | Privacy policy | Public link to `privacy-policy.html` |
-| Ads | No |
+| Ads | Yes, the app contains ads |
+| Advertising ID | Yes, used for advertising or marketing |
 | App access | Everything is available without a login |
-| Data safety | No data collected, no data shared |
+| Data safety | Yes, data is collected and shared: see the table below |
 | Content rating | Cartoon buildings are blown up; nobody is hurt, and there is no blood, chat, gambling or purchases |
-| Target audience | 13 and over is simplest. Choosing any age under 13 brings in Google's Families policy |
+| Target audience | 13 and over only. The ads are not set up for children, and the privacy policy says the game is not for under-13s |
 
-These match version 1.0.0. If ads, analytics or purchases are added, update the forms, this text and the policy first.
+### Data safety details (ads)
+
+From [Unity's data safety page for the Unity Ads SDK](https://docs.unity.com/en-us/grow/ads/privacy/google-data-safety), read December 23, 2026. That page does not cover the LevelPlay SDK, so ask Unity support or check its current docs before you submit. Unity marks each of these as collected, shared and required, not temporary.
+
+| Data type | Purposes |
+|---|---|
+| Approximate location | Advertising, analytics, app functionality, fraud prevention |
+| Personal identifiers | App functionality |
+| Purchase history | Advertising, analytics |
+| Page views and taps (in ads only), other app activity | Advertising, analytics, fraud prevention |
+| App diagnostics | App functionality, analytics |
+| Device or other identifiers | Advertising, analytics, app functionality, fraud prevention |
+
+Encrypted in transit: yes. Users can request deletion: yes, through Unity.
+
+The game itself sends nothing to ZHStudio. If anything else is added (analytics, purchases, other ad networks), update the forms, this text and the policy first.

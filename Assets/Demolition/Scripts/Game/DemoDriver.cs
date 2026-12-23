@@ -84,6 +84,20 @@ namespace Demolition
             gc.TestGo(); yield return Shot("house_tutorial", 2.2f);
             gc.TestLoad(11); gc.TestGo(); yield return null;
             gc.TestTap(gc.TestFirstSteelPx()); yield return Shot("steel_no", .15f);
+            for (int kind = 1; kind <= 2; kind++)
+            {
+                Ads.Pretend = kind;
+                gc.TestLoad(3); gc.TestGo(); int before = gc.TestCharges;
+                yield return Shot("ad_offer" + kind, .4f);
+                gc.TestExtra(); gc.TestExtra(); yield return new WaitForSecondsRealtime(.3f);
+                bool during = gc.TestAdShowing && gc.TestCharges == before;
+                yield return new WaitForSecondsRealtime(1.2f);
+                gc.TestExtra(); yield return null;
+                bool ok = during && !gc.TestAdShowing && gc.TestCharges == before + 1 && !AudioListener.pause;
+                log.AppendLine($"pretend ad {kind}: {(ok ? "PASS" : "FAIL")} charges {before} -> {gc.TestCharges}");
+                yield return Shot("ad_done" + kind, .2f);
+            }
+            Ads.Pretend = 0;
             yield return Result(3, 1, "lose");
         }
 

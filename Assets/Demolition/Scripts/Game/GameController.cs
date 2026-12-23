@@ -24,10 +24,10 @@ namespace Demolition
 
         List<JobData> jobs;
         int level, maxC, usedCharges, count, simCounter;
-        bool extraUsed, paused;
+        bool extraUsed, paused, adShowing;
         State state;
         SimWorld sim; Scene simScene; JobView view;
-        Hud hud; Screens screens; Fx fx; Sfx sfx; Tutorial tut; Canvas worldCanvas;
+        Hud hud; Screens screens; Fx fx; Sfx sfx; Tutorial tut; Canvas worldCanvas; Ads ads;
         readonly List<SimBlock> charges = new List<SimBlock>();
         float acc, ts = 1, shake, flashA, cheer, countT;
         SpriteRenderer flashSr;
@@ -53,6 +53,7 @@ namespace Demolition
 
             fx = new Fx(world);
             sfx = new Sfx(this, soundSet);
+            ads = new Ads();
             hud = new Hud(transform, mainCamera, OnPause, OnHelp, OnReset, OnDetonate, OnExtra);
             Ui.Clicked = () => { sfx.Button(); Haptics.Tap(); };
             screens = new Screens(hud.menuRoot, jobs)
@@ -204,7 +205,7 @@ namespace Demolition
 
         void UpdateUi()
         {
-            hud.SetButtons(state == State.Plan && charges.Count > 0, state == State.Plan && !extraUsed,
+            hud.SetButtons(state == State.Plan && charges.Count > 0, state == State.Plan && !extraUsed && !ads.Showing,
                 state != State.Blast && state != State.Count, state == State.Plan);
             hud.SetCharges(maxC, charges.Count, state != State.Plan);
             view.SetCharges(charges);
@@ -274,8 +275,16 @@ namespace Demolition
 
         void OnExtra()
         {
-            if (extraUsed || state != State.Plan) return;
-            // A rewarded ad can go here later; for now the extra charge is free, once per job.
+            if (extraUsed || state != State.Plan || ads.Showing) return;
+            // No ad available (offline, no ids yet, none to show): the charge is free, so nobody gets stuck.
+            if (!ads.Ready) { GiveExtra(); return; }
+            var forSim = sim;
+            void Give() { if (sim == forSim && !extraUsed) GiveExtra(); }
+            ads.Show(Give, Give);
+        }
+
+        void GiveExtra()
+        {
             maxC++; extraUsed = true; hud.Flash("+1 charge!");
             UpdateUi();
         }
@@ -346,6 +355,9 @@ namespace Demolition
         public int Level => level;
         public void TestLoad(int i) { PlayJob(i); }
         public Screens Menus => screens;
+        public void TestExtra() => OnExtra();
+        public int TestCharges => maxC;
+        public bool TestAdShowing => ads.Showing;
         public void TestPause() => OnPause();
         public void TestGo() { if (hud.OverlayOpen) OnGo(); }
         public void TestDetonate() => OnDetonate();
@@ -371,6 +383,8 @@ namespace Demolition
         {
             float now = Time.unscaledTime, dt = Mathf.Min(.033f, Time.unscaledDeltaTime);
             hud.Layout();
+            ads.Tick(); hud.ShowAdTag(ads.Ready && !extraUsed);
+            if (adShowing != ads.Showing) { adShowing = ads.Showing; UpdateUi(); }
             HandlePointer();
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) OnBack();
 

@@ -30,6 +30,13 @@ namespace Demolition.EditorTools
         public static void BuildBundle()
         {
             if (!PlayerSettings.Android.useCustomKeystore) Debug.LogWarning("No release keystore is set. Google Play will reject this bundle until you sign it with your own key.");
+            var ads = Resources.Load<AdSettings>("AdSettings");
+            if (ads != null && ads.openTestSuite)
+            {
+                Debug.LogError("Turn off Open Test Suite in Assets/Demolition/Resources/AdSettings before building for Google Play.");
+                if (Application.isBatchMode) EditorApplication.Exit(1);
+                return;
+            }
             Build("Build/Android/Demolition.aab", ProfileSetup.AndroidPlay);
         }
 

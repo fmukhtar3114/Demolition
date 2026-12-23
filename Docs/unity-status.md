@@ -35,7 +35,7 @@ Job 14 has the smallest safety margin (10 px between the worst solution replay a
 
 1. **Play it on real phones.** Physics can differ slightly on ARM. The harness's nudged replays cover small differences, but check every job's solution on a device.
 2. **Sign it.** Create a release keystore (Project Settings > Player > Publishing Settings), keep it safe, then run **Demolition > Build > Android bundle (Google Play)**.
-3. **Store listing**: description, screenshots, feature graphic, content rating, data safety form, and a privacy policy if ads or analytics are added.
-4. **Ads** (optional): the +1 charge button is free, once per job. `GameController.OnExtra` is the place for a rewarded ad.
+3. **Store listing**: description, screenshots, feature graphic, content rating, data safety form, and the privacy policy (all drafted in `Store/`).
+4. **Ads**: the +1 charge button plays a rewarded ad (Unity Ads through LevelPlay, `Scripts/Game/Ads.cs`). Put the LevelPlay app key and rewarded ad unit id in `Assets/Demolition/Resources/AdSettings.asset`. Without them no ad code starts and the charge is free. It is also free when no ad is available. A real ad has not been tested yet. Players are treated as not having agreed to personalized ads, because there is no consent screen.
 5. **Listen to the audio** on a phone speaker and adjust volumes in `Sfx.cs` or swap clips.
 6. **Font** (optional): text uses Unity's built-in font. `ArtSet.font` accepts a display font.
