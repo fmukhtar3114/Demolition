@@ -5,7 +5,7 @@ namespace Demolition
     /// <summary>Player progress and settings, kept in PlayerPrefs.</summary>
     public static class Save
     {
-        const string DoneKey = "demoBest", StarKey = "demoStars_", SoundKey = "demoSound", MusicKey = "demoMusic", VibrateKey = "demoVibrate";
+        const string DoneKey = "demoBest", StarKey = "demoStars_", SoundKey = "demoSound", MusicKey = "demoMusic", VibrateKey = "demoVibrate", AdKey = "demoJobsSinceAd";
 
         /// <summary>How many jobs in a row are complete; the next one is unlocked.</summary>
         public static int Done => PlayerPrefs.GetInt(DoneKey, 0);
@@ -27,6 +27,13 @@ namespace Demolition
             if (index + 1 > Done) PlayerPrefs.SetInt(DoneKey, index + 1);
             PlayerPrefs.Save();
             return better;
+        }
+
+        /// <summary>Completed jobs since the last full-screen ad.</summary>
+        public static int JobsSinceAd
+        {
+            get => PlayerPrefs.GetInt(AdKey, 0);
+            set { PlayerPrefs.SetInt(AdKey, value); PlayerPrefs.Save(); }
         }
 
         public static bool Sound

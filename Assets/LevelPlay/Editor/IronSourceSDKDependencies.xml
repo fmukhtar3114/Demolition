@@ -1,11 +1,9 @@
 <dependencies>
   <unityversion>9.8.0</unityversion>
-
   <androidPackages>
     <androidPackage spec="com.unity3d.ads-mediation:mediation-sdk:9.8.0">
     </androidPackage>
   </androidPackages>
-
   <androidPackages>
     <androidPackage spec="com.google.android.gms:play-services-ads-identifier:18.1.0">
       <repositories>
@@ -13,7 +11,6 @@
       </repositories>
     </androidPackage>
   </androidPackages>
-
   <iosPods>
     <iosPod name="IronSourceSDK" version="9.8.0.0">
       <sources>
@@ -22,6 +19,6 @@
     </iosPod>
   </iosPods>
   <remoteSwiftPackage url="https://github.com/ironsource-mobile/LevelPlay-Swift-Package" version="9.8.0">
-    <swiftPackage name="UnityMediationSDK" replacesPod="IronSourceSDK"/>
+    <swiftPackage name="UnityMediationSDK" replacesPod="IronSourceSDK" />
   </remoteSwiftPackage>
 </dependencies>

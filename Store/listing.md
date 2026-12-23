@@ -34,7 +34,7 @@ FEATURES
 • Cracked weak spots that blast harder
 • Houses and cars to keep safe
 • Crashes, cheers and music, with separate sound and music switches
-• No in-app purchases and no forced ads: only an optional ad for an extra charge
+• No in-app purchases
 • Plays offline
 
 Every job can be beaten with 3 stars. Can you find the perfect blast?

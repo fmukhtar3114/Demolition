@@ -14,4 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Demolition.Runtime::Demolition.AdSettings
   androidAppKey: 
   rewardedAdUnitId: 
+  interstitialAdUnitId: 
+  bannerAdUnitId: 
+  jobsPerInterstitial: 5
   openTestSuite: 0

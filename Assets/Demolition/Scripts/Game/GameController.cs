@@ -323,15 +323,15 @@ namespace Demolition
             if (r.pass)
             {
                 int st = SimWorld.Stars(usedCharges, Job.par, r.scratched);
-                Save.Win(level, st);
+                Save.Win(level, st); Save.JobsSinceAd++;
                 sfx.Win(st); cheer = 3;
                 hud.ShowCard(c =>
                 {
                     c.Tag($"JOB {Job.number} COMPLETE").Title(st == 3 ? "Perfect blast!" : st == 2 ? "Nice work!" : "It's down!").Stars(st).Body($"{usedCharges} charge{(usedCharges > 1 ? "s" : "")} used");
                     if (usedCharges > Job.par) c.Body($"3 stars: use {Job.par} or fewer", Materials.Hex(0xffd98a), 23);
                     if (r.scratched) c.Body("A little rubble scratched something you protect: -1 star", Materials.Hex(0xffd98a), 23);
-                    if (level + 1 < jobs.Count) c.Buttons(("NEXT JOB", Ui.Green, Icon.Play, () => Load(level + 1)), ("Again", null, Icon.Replay, () => Load(level)), ("Jobs", null, Icon.Grid, OpenMap));
-                    else c.Body("You brought down every building in town!").Buttons(("ALL JOBS", Ui.Orange, Icon.Grid, OpenMap), ("Again", null, Icon.Replay, () => Load(level)));
+                    if (level + 1 < jobs.Count) c.Buttons(("NEXT JOB", Ui.Green, Icon.Play, () => LeaveWin(Next)), ("Again", null, Icon.Replay, () => LeaveWin(Again)), ("Jobs", null, Icon.Grid, () => LeaveWin(OpenMap)));
+                    else c.Body("You brought down every building in town!").Buttons(("ALL JOBS", Ui.Orange, Icon.Grid, () => LeaveWin(OpenMap)), ("Again", null, Icon.Replay, () => LeaveWin(Again)));
                 });
             }
             else
@@ -342,6 +342,18 @@ namespace Demolition
                 sfx.Lose();
             }
             UpdateUi();
+        }
+
+        void Next() => Load(level + 1);
+        void Again() => Load(level);
+
+        /// <summary>Goes on from the win card, with a full-screen ad first after every few completed jobs. If none is ready, it waits for the next win.</summary>
+        void LeaveWin(System.Action go)
+        {
+            if (ads.Showing) return;
+            if (Save.JobsSinceAd < ads.JobsPerInterstitial || !ads.InterstitialReady) { go(); return; }
+            Save.JobsSinceAd = 0;
+            ads.ShowInterstitial(go);
         }
 
         void Retry() { Load(level, false); hud.HideCard(); }
@@ -356,6 +368,7 @@ namespace Demolition
         public void TestLoad(int i) { PlayJob(i); }
         public Screens Menus => screens;
         public void TestExtra() => OnExtra();
+        public void TestNext() => LeaveWin(Next);
         public int TestCharges => maxC;
         public bool TestAdShowing => ads.Showing;
         public void TestPause() => OnPause();
@@ -383,7 +396,7 @@ namespace Demolition
         {
             float now = Time.unscaledTime, dt = Mathf.Min(.033f, Time.unscaledDeltaTime);
             hud.Layout();
-            ads.Tick(); hud.ShowAdTag(ads.Ready && !extraUsed);
+            ads.Tick(); ads.Banner(screens.WantsBanner); hud.ShowAdTag(ads.Ready && !extraUsed);
             if (adShowing != ads.Showing) { adShowing = ads.Showing; UpdateUi(); }
             HandlePointer();
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) OnBack();

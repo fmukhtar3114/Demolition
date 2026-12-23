@@ -24,10 +24,12 @@ namespace Demolition.View
         static readonly Vector2 Top = new Vector2(.5f, 1), Mid = new Vector2(.5f, .5f), Bottom = new Vector2(.5f, 0);
 
         public bool Open => page != null;
+        /// <summary>Jobs and Settings have room for a banner at the bottom, away from their buttons.</summary>
+        public bool WantsBanner { get; private set; }
 
         public Screens(RectTransform root, List<JobData> jobs) { this.root = root; this.jobs = jobs; }
 
-        public void Close() { if (page != null) { page.gameObject.SetActive(false); UnityEngine.Object.Destroy(page.gameObject); } page = logo = play = null; back = null; }
+        public void Close() { if (page != null) { page.gameObject.SetActive(false); UnityEngine.Object.Destroy(page.gameObject); } page = logo = play = null; back = null; WantsBanner = false; }
 
         RectTransform NewPage(string name, Color shade, Action onBack)
         {
@@ -106,7 +108,7 @@ namespace Demolition.View
         public void Map()
         {
             NewPage("Map", new Color(.07f, .05f, .14f, .97f), Leave);
-            Header("JOBS");
+            Header("JOBS"); WantsBanner = true;
             StarTotal(page, new Vector2(1, 1), new Vector2(-118, -62));
             const float cell = 122, gap = 12, rowH = 250; float x0 = -(cell * 5 + gap * 4) / 2 + cell / 2;
             var grid = Ui.Rect("Grid", page, Top, Top, new Vector2(0, -150), new Vector2(720, 1100));
@@ -137,12 +139,12 @@ namespace Demolition.View
         public void Settings()
         {
             NewPage("Settings", new Color(.07f, .05f, .14f, .97f), Leave);
-            Header("SETTINGS");
+            Header("SETTINGS"); WantsBanner = true;
             Toggle(-210, "Sound", () => Save.Sound, v => Save.Sound = v, Icon.Sound, Icon.Mute);
             Toggle(-330, "Music", () => Save.Music, v => Save.Music = v, Icon.Music, Icon.Music);
             Toggle(-450, "Vibration", () => Save.Vibrate, v => { Save.Vibrate = v; Haptics.Blast(); }, Icon.Vibrate, Icon.Vibrate);
             Ui.Button("Reset", page, Top, Mid, new Vector2(0, -620), new Vector2(440, 84), Night, "Reset progress", 28, ConfirmReset);
-            Ui.Label("Version", page, Bottom, Bottom, new Vector2(0, 40), new Vector2(600, 40), $"Demolition {Application.version}", 22, Ui.Mute);
+            Ui.Label("Version", page, Bottom, Bottom, new Vector2(0, 150), new Vector2(600, 40), $"Demolition {Application.version}", 22, Ui.Mute);
         }
 
         void Toggle(float y, string label, Func<bool> get, Action<bool> set, Icon on, Icon off)

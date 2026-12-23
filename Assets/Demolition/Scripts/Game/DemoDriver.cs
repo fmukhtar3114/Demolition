@@ -97,7 +97,17 @@ namespace Demolition
                 log.AppendLine($"pretend ad {kind}: {(ok ? "PASS" : "FAIL")} charges {before} -> {gc.TestCharges}");
                 yield return Shot("ad_done" + kind, .2f);
             }
-            Ads.Pretend = 0;
+            foreach (var (kind, won, expect) in new[] { (1, 4, true), (2, 4, true), (1, 3, false), (0, 9, false) })
+            {
+                Ads.Pretend = kind; Save.JobsSinceAd = won;
+                yield return Result(3, 99, "ad_win");
+                gc.TestNext(); yield return new WaitForSecondsRealtime(.3f);
+                bool shown = gc.TestAdShowing, waited = gc.Level == (shown ? 3 : 4);
+                yield return new WaitForSecondsRealtime(1.2f);
+                bool ok = shown == expect && waited && !gc.TestAdShowing && gc.Level == 4 && Save.JobsSinceAd == (expect ? 0 : won + 1);
+                log.AppendLine($"pretend full-screen ad {kind} after {won + 1} jobs: {(ok ? "PASS" : "FAIL")} shown={shown} job={gc.Level + 1} counter={Save.JobsSinceAd}");
+            }
+            Ads.Pretend = 0; Save.JobsSinceAd = 0;
             yield return Result(3, 1, "lose");
         }
 
