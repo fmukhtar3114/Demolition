@@ -67,7 +67,7 @@ You are the one declaring these, so check each against the form's own wording.
 | Form | Answer |
 |---|---|
 | Category | Game, Puzzle |
-| Privacy policy | Public link to `privacy-policy.html`, after filling in your contact email |
+| Privacy policy | Public link to `privacy-policy.html` |
 | Ads | No |
 | App access | Everything is available without a login |
 | Data safety | No data collected, no data shared |
