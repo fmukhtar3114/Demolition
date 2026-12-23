@@ -58,9 +58,9 @@ namespace Demolition.View
             logo = Ui.Rect("Logo", p, Top, Mid, new Vector2(0, -225), new Vector2(700, 200));
             var name = Ui.Label("Name", logo, Mid, Mid, new Vector2(0, 22), new Vector2(700, 110), "DEMOLITION", 98, Ui.Haz);
             Ui.Outline(name, Materials.Hex(0x4a1a08), 6); Ui.DropShadow(name, Materials.Hex(0x4a1a08), 11);
-            var strip = Ui.Rect("Strip", logo, Mid, Mid, new Vector2(0, -62), new Vector2(430, 48));
+            var strip = Ui.Rect("Strip", logo, Mid, Mid, new Vector2(0, -62), new Vector2(500, 48));
             Ui.Image(strip, Art.Rounded, Orange);
-            Ui.Text(Ui.Stretch("t", strip), "BRING IT DOWN", 28, Color.white);
+            Ui.Text(Ui.Stretch("t", strip), "BLAST TOWERS, SAVE HOMES", 28, Color.white);
 
             int next = Mathf.Min(Save.Done, jobs.Count - 1);
             bool all = Save.Done >= jobs.Count;
