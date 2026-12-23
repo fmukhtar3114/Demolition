@@ -224,21 +224,21 @@ namespace Demolition.View
                 }
                 return this;
             }
-            /// <summary>One wide main button, with the smaller ones in a row under it.</summary>
-            public Card Buttons(params (string label, bool primary, Icon icon, Action a)[] bs)
+            /// <summary>Buttons with a color are wide main buttons; the ones without go in a row of small buttons under them.</summary>
+            public Card Buttons(params (string label, Color? main, Icon icon, Action a)[] bs)
             {
                 y += 8; int small = 0;
-                foreach (var b in bs) if (!b.primary) small++;
+                foreach (var b in bs) if (!b.main.HasValue) small++;
                 foreach (var b in bs)
-                    if (b.primary)
+                    if (b.main.HasValue)
                     {
                         var r = Row("Main", 420); Place(r, 96);
-                        Ui.Button(b.label, r, new Vector2(.5f, .5f), new Vector2(.5f, .5f), Vector2.zero, new Vector2(420, 92), Materials.Hex(0xf0562a), b.label, 38, b.a, b.icon);
+                        Ui.Button(b.label, r, new Vector2(.5f, .5f), new Vector2(.5f, .5f), Vector2.zero, new Vector2(420, 92), b.main.Value, b.label, 38, b.a, b.icon);
                     }
                 if (small == 0) return this;
                 var row = Row("Small", 540); Place(row, 82); const float w = 172, gap = 12; float x = -(small * w + (small - 1) * gap) / 2; 
                 foreach (var b in bs)
-                    if (!b.primary)
+                    if (!b.main.HasValue)
                     {
                         Ui.Button(b.label, row, new Vector2(.5f, .5f), new Vector2(0, .5f), new Vector2(x, 0), new Vector2(w, 76), Materials.Hex(0x4a3d74), b.label, 21, b.a, b.icon);
                         x += w + gap;

@@ -84,6 +84,17 @@ namespace Demolition
             gc.TestGo(); yield return Shot("house_tutorial", 2.2f);
             gc.TestLoad(11); gc.TestGo(); yield return null;
             gc.TestTap(gc.TestFirstSteelPx()); yield return Shot("steel_no", .15f);
+            yield return Result(3, 1, "lose");
+        }
+
+        /// <summary>Plays a job with only the first charges of its solution and shows the result card.</summary>
+        IEnumerator Result(int i, int charges, string name)
+        {
+            gc.TestLoad(i); gc.TestGo();
+            foreach (var r in gc.catalog.jobs[i].solution) if (charges-- > 0) gc.TestTap(gc.TestBlockPx(r));
+            gc.TestDetonate();
+            for (float t = 0; gc.LastResult == null && t < 40; t += Time.unscaledDeltaTime) yield return null;
+            yield return Shot(name, .9f);
         }
 
         IEnumerator Job(int n)

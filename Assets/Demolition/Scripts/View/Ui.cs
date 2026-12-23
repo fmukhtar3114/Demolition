@@ -18,6 +18,8 @@ namespace Demolition.View
         }
 
         public static Color Ink = Materials.Hex(0xfff6ea), Haz = Materials.Hex(0xffc62e), Mute = Materials.Hex(0xd8c9f0);
+        /// <summary>Main button colors: yellow starts a job, green moves on, red tries again, orange is everything else.</summary>
+        public static Color Yellow = Materials.Hex(0xffc62e), Green = Materials.Hex(0x2fa866), Red = Materials.Hex(0xd92f3a), Orange = Materials.Hex(0xf0562a);
 
         public static RectTransform Rect(string name, Transform parent, Vector2 anchor, Vector2 pivot, Vector2 pos, Vector2 size)
         {
@@ -81,17 +83,19 @@ namespace Demolition.View
             b.targetGraphic = face; b.transition = Selectable.Transition.None;
             rt.gameObject.AddComponent<PressButton>().Init(b, face.rectTransform);
             var c = new Vector2(.5f, .5f);
+            bool bright = bg.grayscale > .65f;   // white is hard to read on yellow
+            var ink = bright ? Materials.Hex(0x3a2208) : Color.white;
             if (icon.HasValue)
             {
                 float d = Mathf.Min(size.y * .52f, 46);
                 float x = label.Length == 0 ? 0 : -size.x / 2 + d * .5f + 22;
-                Image(Rect("Icon", face.transform, c, c, new Vector2(x, 1), new Vector2(d, d)), Icons.Get(icon.Value), Color.white);
+                Image(Rect("Icon", face.transform, c, c, new Vector2(x, 1), new Vector2(d, d)), Icons.Get(icon.Value), ink);
             }
             if (label.Length > 0)
             {
                 float inset = icon.HasValue ? Mathf.Min(size.y * .52f, 46) + 22 : 0;
-                var t = Text(Rect("Label", face.transform, c, c, new Vector2(inset / 2, 1), new Vector2(size.x - inset - 12, size.y)), label, fontSize, Color.white);
-                DropShadow(t, new Color(0, 0, 0, .35f), 3);
+                var t = Text(Rect("Label", face.transform, c, c, new Vector2(inset / 2, 1), new Vector2(size.x - inset - 12, size.y)), label, fontSize, ink);
+                if (!bright) DropShadow(t, new Color(0, 0, 0, .35f), 3);
             }
             b.onClick.AddListener(() => { Clicked?.Invoke(); onClick?.Invoke(); });
             return b;

@@ -135,10 +135,10 @@ namespace Demolition
         {
             paused = true;
             hud.ShowCard(c => c.Tag($"JOB {Job.number}").Title("Paused").Buttons(
-                ("RESUME", true, Icon.Play, Resume),
-                ("Jobs", false, Icon.Grid, () => { screens.FromGame = true; screens.Map(); }),
-                ("Settings", false, Icon.Gear, () => { screens.FromGame = true; screens.Settings(); }),
-                ("Home", false, Icon.Home, () => { hud.HideCard(); screens.Home(); })));
+                ("RESUME", Ui.Orange, Icon.Play, Resume),
+                ("Jobs", null, Icon.Grid, () => { screens.FromGame = true; screens.Map(); }),
+                ("Settings", null, Icon.Gear, () => { screens.FromGame = true; screens.Settings(); }),
+                ("Home", null, Icon.Home, () => { hud.HideCard(); screens.Home(); })));
         }
 
         void Resume() { paused = false; hud.HideCard(); }
@@ -191,7 +191,7 @@ namespace Demolition
                 if (steel) c.Body("Blue steel blocks cannot take charges.", Materials.Hex(0xffd98a), 23);
                 if (cracked) c.Body("Cracked blocks are weak spots. A charge there blasts harder.", Materials.Hex(0xffd98a), 23);
                 c.Body($"{j.maxCharges} charges  ·  3 stars with {j.par}");
-                c.Buttons(("LET'S GO", true, Icon.Play, OnGo));
+                c.Buttons(("LET'S GO", Ui.Yellow, Icon.Play, OnGo));
             });
         }
 
@@ -321,15 +321,15 @@ namespace Demolition
                     c.Tag($"JOB {Job.number} COMPLETE").Title(st == 3 ? "Perfect blast!" : st == 2 ? "Nice work!" : "It's down!").Stars(st).Body($"{usedCharges} charge{(usedCharges > 1 ? "s" : "")} used");
                     if (usedCharges > Job.par) c.Body($"3 stars: use {Job.par} or fewer", Materials.Hex(0xffd98a), 23);
                     if (r.scratched) c.Body("A little rubble scratched something you protect: -1 star", Materials.Hex(0xffd98a), 23);
-                    if (level + 1 < jobs.Count) c.Buttons(("NEXT JOB", true, Icon.Play, () => Load(level + 1)), ("Again", false, Icon.Replay, () => Load(level)), ("Jobs", false, Icon.Grid, OpenMap));
-                    else c.Body("You brought down every building in town!").Buttons(("ALL JOBS", true, Icon.Grid, OpenMap), ("Again", false, Icon.Replay, () => Load(level)));
+                    if (level + 1 < jobs.Count) c.Buttons(("NEXT JOB", Ui.Green, Icon.Play, () => Load(level + 1)), ("Again", null, Icon.Replay, () => Load(level)), ("Jobs", null, Icon.Grid, OpenMap));
+                    else c.Body("You brought down every building in town!").Buttons(("ALL JOBS", Ui.Orange, Icon.Grid, OpenMap), ("Again", null, Icon.Replay, () => Load(level)));
                 });
             }
             else
             {
                 hud.ShowCard(c => c.Tag($"JOB {Job.number}").Title(r.houseHit ? "Oops! Direct hit!" : "Still standing")
                     .Body(r.houseHit ? "A big block smashed into something marked PROTECT. Make the building fall away from it." : "Part of the building is above the line.")
-                    .Buttons(("TRY AGAIN", true, Icon.Replay, Retry), ("Jobs", false, Icon.Grid, OpenMap)));
+                    .Buttons(("TRY AGAIN", Ui.Red, Icon.Replay, Retry), ("Jobs", null, Icon.Grid, OpenMap)));
                 sfx.Lose();
             }
             UpdateUi();
