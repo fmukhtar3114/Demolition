@@ -113,7 +113,7 @@ namespace Demolition
 
         JobData Job => jobs[level];
 
-        void PlayJob(int i) { screens.Close(); hud.Visible = true; Load(i); SetTitleLook(false); }
+        void PlayJob(int i) { screens.Close(); hud.Visible = true; Load(i); SetTitleLook(false); Track.JobStart(Job.number); }
 
         /// <summary>The title shows only the building: no target line, no crowd behind the buttons.</summary>
         void SetTitleLook(bool title) { sfx.Music(title); view.ShowLine(!title); foreach (var p in crowd) p.body.enabled = !title; }
@@ -277,14 +277,15 @@ namespace Demolition
         {
             if (extraUsed || state != State.Plan || ads.Showing) return;
             // No ad available (offline, no ids yet, none to show): the charge is free, so nobody gets stuck.
-            if (!ads.Ready) { GiveExtra(); return; }
+            if (!ads.Ready) { GiveExtra("free"); return; }
             var forSim = sim;
-            void Give() { if (sim == forSim && !extraUsed) GiveExtra(); }
+            void Give() { if (sim == forSim && !extraUsed) GiveExtra("ad"); }
             ads.Show(Give, Give);
         }
 
-        void GiveExtra()
+        void GiveExtra(string how)
         {
+            Track.ExtraCharge(how);
             maxC++; extraUsed = true; hud.Flash("+1 charge!");
             UpdateUi();
         }
@@ -324,6 +325,7 @@ namespace Demolition
             {
                 int st = SimWorld.Stars(usedCharges, Job.par, r.scratched);
                 Save.Win(level, st); Save.JobsSinceAd++;
+                Track.JobEnd("win", st, usedCharges, extraUsed);
                 sfx.Win(st); cheer = 3;
                 hud.ShowCard(c =>
                 {
@@ -336,6 +338,7 @@ namespace Demolition
             }
             else
             {
+                Track.JobEnd(r.houseHit ? "direct_hit" : "still_standing", 0, usedCharges, extraUsed);
                 hud.ShowCard(c => c.Tag($"JOB {Job.number}").Title(r.houseHit ? "Oops! Direct hit!" : "Still standing")
                     .Body(r.houseHit ? "A big block smashed into something marked PROTECT. Make the building fall away from it." : "Part of the building is above the line.")
                     .Buttons(("TRY AGAIN", Ui.Red, Icon.Replay, Retry), ("Jobs", null, Icon.Grid, OpenMap)));
@@ -344,8 +347,8 @@ namespace Demolition
             UpdateUi();
         }
 
-        void Next() => Load(level + 1);
-        void Again() => Load(level);
+        void Next() { Load(level + 1); Track.JobStart(Job.number); }
+        void Again() { Load(level); Track.JobStart(Job.number); }
 
         /// <summary>Goes on from the win card, with a full-screen ad first after every few completed jobs. If none is ready, it waits for the next win.</summary>
         void LeaveWin(System.Action go)
@@ -353,10 +356,11 @@ namespace Demolition
             if (ads.Showing) return;
             if (Save.JobsSinceAd < ads.JobsPerInterstitial || !ads.InterstitialReady) { go(); return; }
             Save.JobsSinceAd = 0;
+            Track.FullScreenAd();
             ads.ShowInterstitial(go);
         }
 
-        void Retry() { Load(level, false); hud.HideCard(); }
+        void Retry() { Load(level, false); hud.HideCard(); Track.JobStart(Job.number); }
         void OpenMap() { hud.HideCard(); screens.Home(); screens.Map(); }
 
         // ------------------------------------------------------------------ hooks for the demo/test driver

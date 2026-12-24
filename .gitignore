@@ -45,3 +45,10 @@ crashlytics-build.properties
 # Signing keys and secrets
 *.keystore
 *.jks
+
+# Firebase: get the packages with Tools/get_firebase.ps1; the rest is generated from google-services.json at build time
+/GooglePackages/
+/Assets/GeneratedLocalRepo/
+/Assets/GeneratedLocalRepo.meta
+/Assets/StreamingAssets/google-services-desktop.json
+/Assets/StreamingAssets/google-services-desktop.json.meta

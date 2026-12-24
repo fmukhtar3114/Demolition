@@ -8,7 +8,7 @@
 - **Look**: four district themes (sunset, day, night, golden harbor), detailed facades, houses, cars and crowd, shaded buttons, icons. All art is original and drawn in code (`View/Art.cs`, `View/Icons.cs`); an `ArtSet` asset can override it.
 - **Sound**: 15 original effects and 2 looping music tracks (menu, game), made by `Tools/make_sounds.py`. `Assets/Demolition/Audio/SoundSet.asset` links them; swap any clip there. Sound, music and vibration have quick buttons on the title screen.
 - **Vibration** on taps, blasts and heavy impacts.
-- **App**: icon (adaptive on Android), no Unity splash, IL2CPP, ARM64, min Android 8 (API 26), version 1.0.0 (code 1).
+- **App**: icon (adaptive on Android), no Unity splash, IL2CPP, ARM64, min Android 8 (API 26), version 1.0.1 (code 2).
 - **Build profiles** (File > Build Profiles): `Android - Phone test` (APK), `Android - Google Play` (bundle), `Windows - Test` (development).
 - `DemoDriver` is compiled only into the editor and development builds.
 
@@ -42,5 +42,6 @@ Job 14 has the smallest safety margin (10 px between the worst solution replay a
    - `Demolition_Banner`: bottom of the Jobs and Settings screens, never during a job.
    - Put the LevelPlay app key and the ad unit ids in `Assets/Demolition/Resources/AdSettings.asset`. An empty id turns that ad off; without the app key no ad code starts.
    - There is no consent screen, so players are treated as not having agreed to personalized ads.
+   - Version 1.0.1 adds **Firebase** Analytics and Crashlytics 14.3.0 (`Scripts/Game/Track.cs`): `level_start`, `level_end`, `extra_charge`, `full_screen_ad` and crash reports. Not tested on a phone yet. The packages are not in the repository: run `Tools/get_firebase.ps1` after cloning. `Packages/com.google.external-dependency-manager` is Unity's empty stand-in, so that Firebase and LevelPlay share one dependency manager.
 5. **Listen to the audio** on a phone speaker and adjust volumes in `Sfx.cs` or swap clips.
 6. **Font** (optional): text uses Unity's built-in font. `ArtSet.font` accepts a display font.

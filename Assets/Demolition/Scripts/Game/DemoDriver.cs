@@ -61,6 +61,7 @@ namespace Demolition
             yield return new WaitForSecondsRealtime(.5f);
             if (menus) yield return Menus();
             for (int n = first; n <= last; n++) yield return Job(n);
+            File.WriteAllLines(Path.Combine(dir, "events.txt"), Track.Sent);
             File.WriteAllText(Path.Combine(dir, "results.txt"), log + "END\n");
             Application.Quit();
         }

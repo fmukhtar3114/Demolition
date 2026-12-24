@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "609269851868",
+    "project_id": "demolition-95a80",
+    "storage_bucket": "demolition-95a80.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:609269851868:android:451e24df95528cc380f619",
+        "android_client_info": {
+          "package_name": "com.zhstudio.demolition"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDWSOPV_J-4_OHIq-UAboqxa5ziSHjCQfI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

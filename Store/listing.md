@@ -75,19 +75,23 @@ You are the one declaring these, so check each against the form's own wording.
 | Content rating | Cartoon buildings are blown up; nobody is hurt, and there is no blood, chat, gambling or purchases |
 | Target audience | 13 and over only. The ads are not set up for children, and the privacy policy says the game is not for under-13s |
 
-### Data safety details (ads)
+### Data safety details
 
-From [Unity's data safety page for the Unity Ads SDK](https://docs.unity.com/en-us/grow/ads/privacy/google-data-safety), read December 23, 2026. That page does not cover the LevelPlay SDK, so ask Unity support or check its current docs before you submit. Unity marks each of these as collected, shared and required, not temporary.
+Combined from Unity's pages for [Unity Ads](https://docs.unity.com/en-us/grow/ads/privacy/google-data-safety) and [LevelPlay](https://docs.unity.com/en-us/grow/levelplay/platform/legal-resources/google-data-safety-questionnaire) and Google's pages for [Crashlytics](https://firebase.google.com/docs/android/play-data-disclosure) and [Analytics](https://support.google.com/analytics/answer/11582702), read December 24, 2026. Every type is required and not processed ephemerally.
 
-| Data type | Purposes |
-|---|---|
-| Approximate location | Advertising, analytics, app functionality, fraud prevention |
-| Personal identifiers | App functionality |
-| Purchase history | Advertising, analytics |
-| Page views and taps (in ads only), other app activity | Advertising, analytics, fraud prevention |
-| App diagnostics | App functionality, analytics |
-| Device or other identifiers | Advertising, analytics, app functionality, fraud prevention |
+| Data type | Collected | Shared | Purposes |
+|---|---|---|---|
+| Approximate location | Yes | Yes | App functionality, analytics, advertising, fraud prevention |
+| User IDs | Yes | Yes | App functionality |
+| Purchase history | Yes | Yes | Analytics, advertising |
+| App interactions | Yes | Yes | Analytics, advertising, fraud prevention |
+| Other actions | Yes | Yes | Analytics, advertising, fraud prevention |
+| Crash logs (from 1.0.1, Crashlytics) | Yes | No | App functionality, analytics |
+| Diagnostics | Yes | Yes | App functionality, analytics, advertising, fraud prevention |
+| Device or other IDs | Yes | Yes | App functionality, analytics, advertising, fraud prevention |
 
-Encrypted in transit: yes. Users can request deletion: yes, through Unity.
+Crash logs go only to Google as our service provider, which the form does not count as sharing.
 
-The game itself sends nothing to ZHStudio. If anything else is added (analytics, purchases, other ad networks), update the forms, this text and the policy first.
+Encrypted in transit: yes. Accounts: none. Users can request deletion: yes, by email to us or through Unity.
+
+If anything else is added (purchases, other ad networks), update the forms, this text and the policy first.
