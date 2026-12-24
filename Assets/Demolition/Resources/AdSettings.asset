@@ -12,9 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1a1ad93450a2ebb4390d78a627c3291b, type: 3}
   m_Name: AdSettings
   m_EditorClassIdentifier: Demolition.Runtime::Demolition.AdSettings
-  androidAppKey: 
-  rewardedAdUnitId: 
-  interstitialAdUnitId: 
-  bannerAdUnitId: 
+  androidAppKey: 2ae721a25
+  rewardedAdUnitId: ul7ceivvng5y93kt
+  interstitialAdUnitId: da9j8qvdmu2moh5v
+  bannerAdUnitId: fjcvydv89qdpg5ol
   jobsPerInterstitial: 5
   openTestSuite: 0
