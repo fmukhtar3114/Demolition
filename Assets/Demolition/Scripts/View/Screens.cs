@@ -111,10 +111,21 @@ namespace Demolition.View
             Header("JOBS"); WantsBanner = true;
             StarTotal(page, new Vector2(1, 1), new Vector2(-118, -62));
             const float cell = 122, gap = 12, rowH = 250; float x0 = -(cell * 5 + gap * 4) / 2 + cell / 2;
-            var grid = Ui.Rect("Grid", page, Top, Top, new Vector2(0, -150), new Vector2(720, 1100));
+            const float head = 140, foot = 170;   // room for the header and the banner
+            var window = Ui.Stretch("Window", page); window.offsetMax = new Vector2(0, -head);
+            Ui.Image(window, Art.White, new Color(0, 0, 0, 0), true);   // so a drag between the buttons scrolls too
+            window.gameObject.AddComponent<RectMask2D>();
+            int rows = (jobs.Count + 4) / 5;
+            var grid = Ui.Rect("Grid", window, Top, Top, Vector2.zero, new Vector2(720, 10 + rows * rowH + foot));
+            var scroll = window.gameObject.AddComponent<ScrollRect>();
+            scroll.content = grid; scroll.viewport = window; scroll.horizontal = false; scroll.scrollSensitivity = 40;
+            // open at the district of the next job
+            Canvas.ForceUpdateCanvases();
+            float most = Mathf.Max(0, grid.sizeDelta.y - window.rect.height), at = (Mathf.Min(Save.Done, jobs.Count - 1) / 5 - 1.5f) * rowH;
+            grid.anchoredPosition = new Vector2(0, Mathf.Clamp(at, 0, most));
             for (int d = 0; d * 5 < jobs.Count; d++)
             {
-                var th = Art.ThemeFor(d * 5); float y = -d * rowH;
+                var th = Art.ThemeFor(d * 5); float y = -10 - d * rowH;
                 var band = Ui.Rect("Band", grid, Top, Top, new Vector2(0, y), new Vector2(696, rowH - 16));
                 var tint = th.sky[1].Item2; tint.a = .55f; Ui.Panel(band, tint);
                 Ui.Label("District", band, Top, Top, new Vector2(0, -12), new Vector2(640, 40), th.name, 26, Ui.Ink);

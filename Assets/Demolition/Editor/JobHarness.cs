@@ -16,7 +16,7 @@ namespace Demolition.EditorTools
     ///  2. the same plan replays bit-identically,
     ///  3. every plan with one charge fewer than par fails,
     /// and suggests a target line half-way between the best fewer-charge result and the solution.
-    /// Menu: Demolition/Harness. Batch: -executeMethod Demolition.EditorTools.JobHarness.Batch -jobs 1-5 [-tune] [-count]
+    /// Menu: Demolition/Harness. Batch: -executeMethod Demolition.EditorTools.JobHarness.Batch -jobs 1-5 [-tune] [-count] [-create]
     /// </summary>
     public static class JobHarness
     {
@@ -296,7 +296,7 @@ namespace Demolition.EditorTools
             for (int i = 0; i < args.Length; i++)
             {
                 if (args[i] == "-jobs" && i + 1 < args.Length) jobs = args[i + 1];
-                if (args[i] == "-tune") tune = true;
+                if (args[i] == "-tune") tune = true; if (args[i] == "-create") ProjectSetup.CreateJobAssets();
                 if (args[i] == "-count") count = true;
                 if (args[i] == "-out" && i + 1 < args.Length) outPath = args[i + 1];
                 if (args[i] == "-set" && i + 1 < args.Length) { var kv = args[i + 1].Split('='); SetTuning(kv[0], float.Parse(kv[1])); }
@@ -350,6 +350,47 @@ namespace Demolition.EditorTools
             EditorApplication.Exit(0);
         }
 
+        /// <summary>
+        /// -executeMethod ...Search -jobs 21-35 [-ks 1,2] [-lib] [-out file] : for each job, how it behaves alone and the best clean plans
+        /// with 1..par charges. -lib reads the layouts straight from JobLibrary, so they can be tried before assets exist.
+        /// </summary>
+        public static void Search()
+        {
+            var args = Environment.GetCommandLineArgs(); string jobs = "21-35", outPath = "Logs/search.txt"; bool lib = false; string ks = null;
+            for (int i = 0; i < args.Length; i++) { if (args[i] == "-jobs") jobs = args[i + 1]; if (args[i] == "-out") outPath = args[i + 1]; if (args[i] == "-lib") lib = true; if (args[i] == "-ks") ks = args[i + 1]; }
+            var list = lib ? JobLibrary.CreateAll() : LoadCatalog().jobs;
+            var sb = new StringBuilder();
+            foreach (var n in ParseJobs(jobs))
+            {
+                int li = list.FindIndex(j => j.number == n); if (li < 0) continue; var job = list[li];
+                try
+                {
+                    WithScene(scene => { var w = new SimWorld(job, li, scene); float a = w.TopPx(); w.Detonate(new List<SimBlock>()); w.RunToEnd(); sb.AppendLine($"## {n} {job.title}: top {a:0}, left alone {w.TopPx():0} ({w.Blocks.Count} blocks)"); return 0; });
+                    var cand = Candidates(job, li, out var names); var idx = cand.Select(c => c.index).ToArray();
+                    foreach (int k in ks != null ? ks.Split(',').Select(int.Parse) : Enumerable.Range(1, job.par))
+                    {
+                        var res = new List<(int[] plan, SimResult r)>();
+                        foreach (var combo in Combos(idx.Length, k)) { var plan = combo.Select(i => idx[i]).ToArray(); res.Add((plan, SimulateIdx(job, li, plan, out _))); }
+                        var free = res.Where(x => !x.r.houseHit).ToList();
+                        sb.AppendLine($"  {k} charge(s): {res.Count} plans, {res.Count - free.Count} hit something, best top {(free.Count > 0 ? free.Max(x => x.r.topPx) : 0):0}");
+                        float g0 = SimTuning.Gravity;
+                        foreach (var (plan, r) in free.Where(x => !x.r.scratched).OrderByDescending(x => x.r.topPx).Take(8))
+                        {
+                            float worst = r.topPx; bool bad = false;
+                            foreach (var f in Nudges) { SimTuning.Gravity = g0 * f; var rr = SimulateIdx(job, li, plan, out _); worst = Mathf.Min(worst, rr.topPx); bad |= rr.houseHit || rr.scratched; }
+                            SimTuning.Gravity = g0;
+                            sb.AppendLine($"    top {r.topPx:0} worst {worst:0}{(bad ? " BAD NUDGE" : "")}: " + string.Join(" + ", plan.Select(i => names[Array.IndexOf(idx, i)])));
+                        }
+                        var tops = free.Select(x => x.r.topPx).OrderByDescending(x => x).ToList();
+                        if (tops.Count > 0) sb.AppendLine("    spread: " + string.Join(" ", Enumerable.Range(0, 10).Select(q => tops[q * (tops.Count - 1) / 9].ToString("0"))));
+                    }
+                }
+                catch (Exception e) { sb.AppendLine($"## {n} ERROR {e}"); }
+                File.WriteAllText(outPath, sb.ToString());
+            }
+            EditorApplication.Exit(0);
+        }
+
         /// <summary>-executeMethod ...Dump -job 2 : prints every block's final pose for the documented solution.</summary>
         public static void Dump()
         {
@@ -378,7 +419,7 @@ namespace Demolition.EditorTools
         [MenuItem("Demolition/Harness/Verify jobs 1-5")]
         static void MenuVerify15() => MenuRun(Enumerable.Range(1, 5), false);
         [MenuItem("Demolition/Harness/Verify all jobs")]
-        static void MenuVerifyAll() => MenuRun(Enumerable.Range(1, 20), false);
+        static void MenuVerifyAll() => MenuRun(Enumerable.Range(1, LoadCatalog().jobs.Count), false);
         [MenuItem("Demolition/Harness/Tune lines for jobs 1-5")]
         static void MenuTune15() => MenuRun(Enumerable.Range(1, 5), true);
 

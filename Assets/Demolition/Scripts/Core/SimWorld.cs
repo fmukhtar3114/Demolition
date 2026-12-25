@@ -18,6 +18,13 @@ namespace Demolition
         public const int DebrisPerBlast = 7;
         public const float ScratchSpeed = 1f;        // px/step, below this a touch does not count
 
+        // Gas tanks, glass and the wrecking ball (jobs 21+). Jobs without them never touch these.
+        public const int GasFuseSteps = 9;           // a gas tank goes off this long after the blast that lit it
+        public const float GasBlastRadius = 215f, GasBlastForce = 26f;
+        public const float GasBreakRadius = 118f;    // legs this close to an exploding gas tank are destroyed (not steel)
+        public const float ShatterSpeed = 3.5f, GasHitSpeed = 7f;   // px/step: a knock this hard breaks glass / sets off gas
+        public const float BallSize = 74f, BallMass = 95f;
+
         // Tunable (static so the harness can sweep them; the shipped values are these defaults).
         public static float Gravity = 11f;           // 1100 px/s^2, same as the prototype
         public static float BlockFriction = 0.6f;
@@ -77,6 +84,13 @@ namespace Demolition
         public event Action<BlastInfo> Blasted;
         public event Action<Vector2, float> GroundThud;
         public event Action<ProtectedObject, bool> ProtectedHit;
+        public event Action<SimBlock> Shattered;
+
+        /// <summary>The wrecking ball of this job, if it has one: held still until its anchor is gone.</summary>
+        public sealed class Crane { public StructureSpec spec; public SimBlock ball, anchor; public Vector2 hookPx; public bool Released => !anchor.alive; }
+        public readonly List<Crane> Cranes = new List<Crane>();
+        bool fragile;     // the job has glass or gas, so hits on them must be checked
+        readonly List<SimBlock> scratchList = new List<SimBlock>();
 
         readonly List<(SimBlock b, int at)> blastQ = new List<(SimBlock, int)>();
         readonly Dictionary<Collider2D, SimBlock> byCollider = new Dictionary<Collider2D, SimBlock>();
@@ -158,6 +172,8 @@ namespace Demolition
                             b.dmg = null;
                             break;
                         }
+                    case StructureKind.GasTank: Add(st.x, GY - 32, 44, 64, MaterialKind.Gas, BlockPart.GasTank, s, 0, 0); break;
+                    case StructureKind.WreckingBall: WreckingBall(s, st); break;
                 }
             }
 
@@ -200,12 +216,14 @@ namespace Demolition
                     float cx = x - w / 2 + cw / 2 + i * (w - cw) / (cols - 1);
                     cs[i] = cx;
                     bool steel = st.steelColumn == i || st.steelFloors.Contains(f);
-                    Add(cx, y - ch / 2, cw, ch, steel ? MaterialKind.Steel : m, BlockPart.Leg, s, f, i);
+                    Add(cx, y - ch / 2, cw, ch, steel ? MaterialKind.Steel
+                        : st.glassColumn == i || st.glassFloors.Contains(f) ? MaterialKind.Glass : m, BlockPart.Leg, s, f, i);
                 }
                 for (int i = 0; i < cols - 1; i++)
                 {
                     float x0 = cs[i] + cw / 2, x1 = cs[i + 1] - cw / 2;
                     Facades.Add(new FacadeSpec { x = x0, y = y - ch, w = x1 - x0, h = ch, mat = st.material, structure = s });
+                    if (st.gasTanks.Contains(f * 10 + i)) Add((cs[i] + cs[i + 1]) / 2, y - 32, 44, 64, MaterialKind.Gas, BlockPart.GasTank, s, f, i);
                 }
                 y -= ch;
                 var sm = f % 2 == 1 ? MaterialKind.Concrete : st.material == MaterialKind.Wood ? MaterialKind.Wood : MaterialKind.Concrete;
@@ -237,6 +255,30 @@ namespace Demolition
             return y - 16;
         }
 
+        void WreckingBall(int s, StructureSpec st)
+        {
+            float dx = st.ballX - st.x, y = st.hookY + Mathf.Sqrt(Mathf.Max(0, st.cable * st.cable - dx * dx));
+            var ball = Add(st.ballX, y, SimTuning.BallSize, SimTuning.BallSize, MaterialKind.Steel, BlockPart.Ball, s, 0, 0);
+            ball.massM = SimTuning.BallMass;
+            var anchor = Add(st.ballX, GY - 23, 52, 46, MaterialKind.Concrete, BlockPart.Anchor, s, 0, 0);
+            anchor.dmg = null;
+            Cranes.Add(new Crane { spec = st, ball = ball, anchor = anchor, hookPx = new Vector2(st.x, st.hookY) });
+        }
+
+        /// <summary>The anchor is gone: the ball swings on its cable.</summary>
+        void Release(Crane c)
+        {
+            var b = c.ball;
+            b.rb.bodyType = RigidbodyType2D.Dynamic;
+            b.rb.useAutoMass = false; b.rb.mass = b.massM;
+            b.rb.linearDamping = .1f; b.rb.angularDamping = 2f;
+            b.rb.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
+            var j = b.go.AddComponent<DistanceJoint2D>();
+            j.autoConfigureConnectedAnchor = false; j.autoConfigureDistance = false; j.enableCollision = true;
+            j.connectedAnchor = ToWorld(c.hookPx.x, c.hookPx.y);
+            j.distance = c.spec.cable / PPU; j.maxDistanceOnly = true;
+        }
+
         SimBlock Add(float x, float y, float w, float h, MaterialKind m, BlockPart part, int s, int f, int c)
         {
             var go = Child($"{part}_{s}_{f}_{c}", LayerBlock);
@@ -247,9 +289,11 @@ namespace Demolition
             rb.rotation = ja;
             go.transform.rotation = Quaternion.Euler(0, 0, ja);
             go.transform.position = rb.position;
-            var col = go.AddComponent<BoxCollider2D>();
-            col.size = new Vector2(w / PPU, h / PPU);
+            Collider2D col;
+            if (part == BlockPart.Ball) { var cc = go.AddComponent<CircleCollider2D>(); cc.radius = w / 2 / PPU; col = cc; }
+            else { var bc = go.AddComponent<BoxCollider2D>(); bc.size = new Vector2(w / PPU, h / PPU); col = bc; }
             col.sharedMaterial = matBlock;
+            fragile |= m == MaterialKind.Glass || m == MaterialKind.Gas;
             var b = new SimBlock
             {
                 index = nextIndex++, go = go, rb = rb, col = col, w = w, h = h, mat = m, part = part,
@@ -257,7 +301,7 @@ namespace Demolition
                 prevPos = rb.position, prevRot = ja,
             };
             // Same RNG call order as the prototype: one roll per non-steel, non-tank block, then the crack shape.
-            if (m != MaterialKind.Steel && m != MaterialKind.Tank && Rng.Next() < .22) b.dmg = MakeDamage(w, h, m);
+            if (m != MaterialKind.Steel && m != MaterialKind.Tank && m != MaterialKind.Glass && m != MaterialKind.Gas && Rng.Next() < .22) b.dmg = MakeDamage(w, h, m);
             Blocks.Add(b); AllBlocks.Add(b);
             byCollider[col] = b;
             return b;
@@ -341,6 +385,7 @@ namespace Demolition
             ChargesUsed = charges.Count;
             foreach (var b in Blocks)
             {
+                if (b.part == BlockPart.Ball) continue;   // waits for its anchor
                 b.rb.bodyType = RigidbodyType2D.Dynamic;
                 b.rb.useAutoMass = false;
                 b.rb.mass = b.massM;
@@ -366,16 +411,77 @@ namespace Demolition
         void Blast(SimBlock b)
         {
             var p = b.PosPx;
-            bool weak = b.dmg != null;
-            float R = weak ? SimTuning.WeakBlastRadius : SimTuning.BlastRadius;
+            bool weak = b.dmg != null, gas = b.mat == MaterialKind.Gas;
+            float R = gas ? SimTuning.GasBlastRadius : weak ? SimTuning.WeakBlastRadius : SimTuning.BlastRadius;
+            if (b.alive) Break(b, p, SimTuning.DebrisPerBlast);
+            if (gas)
+            {
+                scratchList.Clear();
+                foreach (var q in Blocks) if (q.IsLeg && q.mat != MaterialKind.Steel && (q.PosPx - p).magnitude < SimTuning.GasBreakRadius) scratchList.Add(q);
+                foreach (var q in scratchList.ToArray()) Break(q, q.PosPx, 4);
+            }
+            if (fragile) Disturb(p, R);
+            Kick(Blocks, p, R, weak, false, gas);
+            Kick(Debris, p, R, weak, true, gas);
+            foreach (var q in Blocks) if (q.rb.bodyType == RigidbodyType2D.Dynamic) q.rb.WakeUp();
+            Blasted?.Invoke(new BlastInfo { px = p, weak = weak, gas = gas, radiusPx = R });
+        }
+
+        /// <summary>A blast at p breaks all glass in reach and lights the gas tanks.</summary>
+        void Disturb(Vector2 p, float R)
+        {
+            foreach (var q in Blocks.ToArray())
+            {
+                if (q.mat != MaterialKind.Glass && q.mat != MaterialKind.Gas || (q.PosPx - p).magnitude > R) continue;
+                if (q.mat == MaterialKind.Glass) Shatter(q); else Light(q);
+            }
+        }
+
+        void Shatter(SimBlock q) { if (!q.alive) return; Shattered?.Invoke(q); Break(q, q.PosPx, 6); }
+
+        void Light(SimBlock q)
+        {
+            foreach (var (b, _) in blastQ) if (b == q) return;
+            blastQ.Add((q, StepN + SimTuning.GasFuseSteps));
+        }
+
+        /// <summary>Hard knocks: glass shatters and gas tanks go off.</summary>
+        void CheckFragile()
+        {
+            scratchList.Clear();
+            foreach (var q in Blocks)
+            {
+                if (q.mat != MaterialKind.Glass && q.mat != MaterialKind.Gas) continue;
+                contacts.Clear();
+                q.col.GetContacts(contacts);
+                float limit = q.mat == MaterialKind.Glass ? SimTuning.ShatterSpeed : SimTuning.GasHitSpeed;
+                var mine = preVel.TryGetValue(q, out var v) ? v : Vector2.zero;
+                foreach (var c in contacts)
+                {
+                    var other = c.collider == q.col ? c.otherCollider : c.collider;
+                    if (other == null) continue;
+                    var theirs = byCollider.TryGetValue(other, out var o) && preVel.TryGetValue(o, out var ov) ? ov : Vector2.zero;
+                    // only the part of the speed along the contact counts: sliding past does not break anything
+                    if (Mathf.Abs(Vector2.Dot(theirs - mine, c.normal)) * PPU / 60f < limit) continue;
+                    scratchList.Add(q); break;
+                }
+            }
+            foreach (var q in scratchList.ToArray()) if (q.mat == MaterialKind.Glass) Shatter(q); else Light(q);
+        }
+
+        /// <summary>Removes a block and throws some rubble from where it was.</summary>
+        void Break(SimBlock b, Vector2 p, int pieces)
+        {
             if (b.alive && Blocks.Contains(b))
             {
                 Blocks.Remove(b);
+                b.lastPx = p;
                 b.alive = false;
                 byCollider.Remove(b.col);
                 BlockRemoved?.Invoke(b);
                 Kill(b.go);
-                for (int i = 0; i < SimTuning.DebrisPerBlast; i++)
+                foreach (var c in Cranes) if (c.anchor == b) Release(c);
+                for (int i = 0; i < pieces; i++)
                 {
                     float sz = Rng.Range(8, 20);
                     float dx = p.x + Rng.Range(-b.w / 3, b.w / 3), dy = p.y + Rng.Range(-b.h / 3, b.h / 3);
@@ -402,22 +508,19 @@ namespace Demolition
                     DebrisSpawned?.Invoke(d);
                 }
             }
-            Kick(Blocks, p, R, weak, false);
-            Kick(Debris, p, R, weak, true);
-            foreach (var q in Blocks) q.rb.WakeUp();
-            Blasted?.Invoke(new BlastInfo { px = p, weak = weak, radiusPx = R });
         }
 
-        void Kick(List<SimBlock> list, Vector2 p, float R, bool weak, bool debris)
+        void Kick(List<SimBlock> list, Vector2 p, float R, bool weak, bool debris, bool gas = false)
         {
             foreach (var q in list)
             {
+                if (q.rb.bodyType != RigidbodyType2D.Dynamic) continue;   // a wrecking ball that is still held
                 var qp = q.PosPx;
                 float dx = qp.x - p.x, dy = qp.y - p.y, dd = Mathf.Sqrt(dx * dx + dy * dy);
                 if (dd == 0) dd = 1;
                 if (dd > R) continue;
                 q.rb.WakeUp();
-                float k = (1 - dd / R) * (weak ? SimTuning.WeakBlastForce : SimTuning.BlastForce) / Mathf.Sqrt(q.massM);
+                float k = (1 - dd / R) * (gas ? SimTuning.GasBlastForce : weak ? SimTuning.WeakBlastForce : SimTuning.BlastForce) / Mathf.Sqrt(q.massM);
                 float hx = debris ? 1f : SimTuning.BlockSideKick;
                 q.rb.linearVelocity += PxStepToWorld(dx / dd * k * hx, dy / dd * k * SimTuning.VertKick - k * SimTuning.UpKick);
                 q.rb.angularVelocity += -Rng.Range(-SimTuning.AngKick, SimTuning.AngKick) * 60f * Mathf.Rad2Deg;
@@ -440,10 +543,12 @@ namespace Demolition
         public void Step()
         {
             if (!Detonated || Finished) return;
-            while (blastQ.Count > 0 && blastQ[0].at <= StepN)
+            for (int i = 0; i < blastQ.Count;)
             {
-                var q = blastQ[0]; blastQ.RemoveAt(0);
+                if (blastQ[i].at > StepN) { i++; continue; }
+                var q = blastQ[i]; blastQ.RemoveAt(i);
                 Blast(q.b);
+                i = 0;
             }
             preVel.Clear();
             foreach (var b in Blocks) { preVel[b] = b.rb.linearVelocity; b.prevPos = b.rb.position; b.prevRot = b.rb.rotation; }
@@ -454,6 +559,7 @@ namespace Demolition
 
             CheckProtected();
             CheckGround();
+            if (fragile) CheckFragile();
 
             for (int i = Debris.Count - 1; i >= 0; i--)
             {
@@ -479,7 +585,7 @@ namespace Demolition
 
         bool AnyMoving()
         {
-            foreach (var b in Blocks) if (Moving(b)) return true;
+            foreach (var b in Blocks) if (b.part != BlockPart.Ball && Moving(b)) return true;   // a ball may swing on
             foreach (var b in Debris) if (Moving(b)) return true;
             return false;
         }
@@ -537,6 +643,7 @@ namespace Demolition
             float top = GY;
             foreach (var b in Blocks)
             {
+                if (b.part == BlockPart.Ball) continue;   // it hangs from the crane
                 float a = b.rb.rotation * Mathf.Deg2Rad, c = Mathf.Abs(Mathf.Cos(a)), s = Mathf.Abs(Mathf.Sin(a));
                 float halfH = (c * b.h + s * b.w) / 2;
                 top = Mathf.Min(top, b.PosPx.y - halfH);

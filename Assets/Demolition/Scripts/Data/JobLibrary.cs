@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Demolition
 {
     /// <summary>
-    /// The 20 jobs from Docs/demolition-levels.md as code. Used once by the editor setup to create the JobData
+    /// The jobs as code: 1-20 from Docs/demolition-levels.md, 21-35 with gas tanks, glass and a wrecking ball. Used once by the editor setup to create the JobData
     /// assets (the assets are the source of truth after that, the harness tunes them), and as a runtime fallback.
     /// </summary>
     public static class JobLibrary
@@ -26,6 +26,15 @@ namespace Demolition
         { kind = StructureKind.Bridge, bridgeX1 = x1, bridgeX2 = x2, material = MaterialKind.Concrete };
 
         static StructureSpec Split(StructureSpec s) { s.splitSlabs = true; return s; }
+
+        static StructureSpec Gas(StructureSpec s, params int[] floorAndBay) { s.gasTanks = new List<int>(floorAndBay); return s; }
+        static StructureSpec Glass(StructureSpec s, params int[] floors) { s.glassFloors = new List<int>(floors); return s; }
+        static StructureSpec GlassCol(StructureSpec s, int col) { s.glassColumn = col; return s; }
+
+        static StructureSpec Tank(float x) => new StructureSpec { kind = StructureKind.GasTank, x = x, floors = 1, material = MaterialKind.Gas };
+
+        static StructureSpec Ball(float hookX, float hookY, float cable, float ballX) => new StructureSpec
+        { kind = StructureKind.WreckingBall, x = hookX, hookY = hookY, cable = cable, ballX = ballX, floors = 1, material = MaterialKind.Steel };
 
         static ChargeRef C(int s, int f, int c = 0) => new ChargeRef(s, f, c);
 
@@ -90,6 +99,42 @@ namespace Demolition
             J(20, "Grand finale", "Steel, a bridge and a house. Topple it all away from the house!", 939, 4, 2,
                 new[] { Tower(200, 4, 130, Co, 2, steelFloors: new[] { 1 }), Tower(410, 4, 130, Co, 2, steelFloors: new[] { 1 }), Bridge(200, 410) },
                 new[] { C(0, 0, 0), C(1, 0, 0) }, new[] { H(668, 64) }),
+
+            // ---- Gas Works: a blast close to a gas tank sets it off, and one tank lights the next
+            J(21, "Gas works", "A blast close to a red gas tank sets it off too.", 929, 3, 1,
+                new[] { Gas(Tower(360, 6, 230, Co), 0) }, new[] { C(0, 1, 0) }),
+            J(22, "Pass it on", "One tank lights the next. Start the chain!", 945, 3, 1,
+                new[] { Tower(99, 3, 110, Co), Tank(186), Tower(273, 3, 110, Br), Tank(360), Tower(447, 3, 110, Co), Tank(534), Tower(621, 3, 110, Br) }, new[] { C(0, 0, 0) }),
+            J(23, "Leaky pipe", "The tank breaks the legs next to it. Which way will it fall?", 905, 3, 1,
+                new[] { Gas(Tower(260, 5, 300, Co, 3), 0) }, new[] { C(0, 1, 1) }, new[] { H(660, 80) }),
+            J(24, "Boiler room", "Steel at the bottom, gas in the middle.", 903, 3, 1,
+                new[] { Gas(Tower(360, 7, 220, Co, 2, steelFloors: new[] { 0 }), 10, 40) }, new[] { C(0, 2, 1) }),
+            J(25, "Refinery", "Two buildings, two tanks, one car.", 932, 4, 2,
+                new[] { WaterTower(150), Tank(248), Gas(Tower(400, 4, 200, Co), 0) }, new[] { C(0, 1, 1), C(2, 1, 1) }, null, new[] { 672f }),
+
+            // ---- Glass Quarter: glass cannot hold a charge, but blasts and hard knocks shatter it
+            J(26, "Glass house", "Glass can't hold a charge, but a blast close by shatters it.", 917, 3, 1,
+                new[] { Glass(Tower(360, 6, 210, Co), 1) }, new[] { C(0, 0, 0) }),
+            J(27, "Shop window", "A blast only reaches so far. Which windows matter most?", 928, 3, 2,
+                new[] { Glass(Tower(360, 4, 460, Co, 4), 0) }, new[] { C(0, 1, 2), C(0, 1, 3) }),
+            J(28, "Glass corner", "Glass on one side only. Make the building lean away from the house.", 946, 3, 1,
+                new[] { GlassCol(Tower(350, 5, 250, Co, 3), 0) }, new[] { C(0, 0, 1) }, new[] { H(660, 70) }),
+            J(29, "Twin mirrors", "Two glass towers and a house right in between.", 985, 3, 2,
+                new[] { Glass(Tower(140, 5, 130, Co), 1), Glass(Tower(580, 5, 130, Co), 0, 2) }, new[] { C(0, 0, 0), C(1, 1, 1) }, new[] { H(360, 70) }),
+            J(30, "Crystal palace", "Glass, steel and gas. One charge in the right place is enough.", 929, 3, 1,
+                new[] { Gas(Glass(Tower(360, 3, 400, Co, 3, roof: false), 1), 0), Glass(Tower(360, 3, 230, Co, 2, stack: true, steelFloors: new[] { 0 }), 1) }, new[] { C(0, 0, 0) }),
+
+            // ---- Crane Yard: blast the anchor and the wrecking ball swings
+            J(31, "Swing time", "Every leg is steel. Blast the anchor to let the wrecking ball go!", 954, 2, 1,
+                new[] { Tower(430, 5, 130, Co, 2, steelFloors: new[] { 0, 1, 2, 3, 4 }), Ball(290, 330, 560, 55) }, new[] { C(1, 0, 0) }),
+            J(32, "Domino day", "One swing, two buildings.", 940, 2, 1,
+                new[] { Tower(430, 4, 110, Co, 2, steelFloors: new[] { 0, 1, 2, 3 }), Tower(580, 3, 110, Wo, 2, steelFloors: new[] { 0, 1, 2 }), Ball(270, 330, 560, 50) }, new[] { C(2, 0, 0) }),
+            J(33, "Swing and blast", "The ball takes one building. The other one is yours.", 955, 3, 2,
+                new[] { Tower(380, 4, 120, Co, 2, steelFloors: new[] { 0, 1, 2, 3 }), Tower(610, 4, 130, Br), Ball(270, 330, 560, 50) }, new[] { C(1, 0, 1), C(2, 0, 0) }),
+            J(34, "Glass and iron", "A hard knock breaks glass too, and it can set off gas.", 1014, 3, 1,
+                new[] { Gas(Glass(Tower(420, 5, 190, Co), 1), 20), Ball(280, 330, 560, 55) }, new[] { C(1, 0, 0) }),
+            J(35, "Last one standing", "Steel, glass, gas and a wrecking ball. Mind the house!", 946, 4, 2,
+                new[] { Glass(Tower(370, 4, 110, Co, 2, steelFloors: new[] { 0, 1, 3 }), 2), Gas(Tower(520, 3, 120, Br), 10), Ball(250, 330, 560, 45) }, new[] { C(1, 1, 0), C(2, 0, 0) }, new[] { H(150, 70) }),
         };
     }
 }

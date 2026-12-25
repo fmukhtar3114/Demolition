@@ -17,6 +17,7 @@ namespace Demolition.View
         readonly List<ProtView> prot = new List<ProtView>();
         readonly List<SpriteRenderer> dashes = new List<SpriteRenderer>();
         readonly Dictionary<SimBlock, (SpriteRenderer body, SpriteRenderer glow)> chargeSr = new Dictionary<SimBlock, (SpriteRenderer, SpriteRenderer)>();
+        readonly List<(SimWorld.Crane c, SpriteRenderer cable, SpriteRenderer tie)> cranes = new List<(SimWorld.Crane, SpriteRenderer, SpriteRenderer)>();
         RectTransform lineLabel; Text lineLabelText;
         readonly Canvas worldCanvas;
         readonly Fx fx; readonly Sfx sfx;
@@ -48,10 +49,19 @@ namespace Demolition.View
                 facades.Add((f, sr, float.PositiveInfinity));
             }
             foreach (var b in sim.Blocks) AddBlock(b);
+            foreach (var c in sim.Cranes)
+            {
+                int dir = c.hookPx.x < c.spec.ballX ? -1 : 1;     // the mast stands on the far side from the waiting ball
+                float mast = dir > 0 ? SimWorld.W - 40 : 40;
+                var arm = Sprite("crane", Art.Crane(c.hookPx.y, Mathf.Abs(mast - c.hookPx.x), dir), -30, Color.white);
+                arm.transform.localPosition = SimWorld.ToWorld(c.hookPx.x, c.hookPx.y);
+                cranes.Add((c, Sprite("cable", Art.White, 28, Materials.Hex(0x23262e)), Sprite("tie", Art.White, 28, Materials.Hex(0xffc62e))));
+            }
             sim.BlockRemoved += b => { if (blockSr.TryGetValue(b, out var sr)) { Object.Destroy(sr.gameObject); blockSr.Remove(b); } };
             sim.DebrisSpawned += AddBlock;
             sim.DebrisRemoved += b => { if (blockSr.TryGetValue(b, out var sr)) { Object.Destroy(sr.gameObject); blockSr.Remove(b); } };
             sim.Blasted += OnBlast;
+            sim.Shattered += b => { fx.GlassBurst(b.PosPx, b.h); sfx.Glass(); };
             Sync(1);
         }
 
@@ -254,9 +264,29 @@ namespace Demolition.View
             }
         }
 
+        static void Stretch(SpriteRenderer sr, Vector2 a, Vector2 b, float widthPx)
+        {
+            var d = b - a;
+            sr.transform.localPosition = (a + b) / 2;
+            sr.transform.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
+            sr.transform.localScale = new Vector3(d.magnitude * SimWorld.PPU / 4f, widthPx / 4f, 1);
+        }
+
+        void TickCranes()
+        {
+            foreach (var (c, cable, tie) in cranes)
+            {
+                Vector2 ball = blockSr[c.ball].transform.localPosition;
+                Stretch(cable, SimWorld.ToWorld(c.hookPx.x, c.hookPx.y), ball, 6);
+                tie.enabled = !c.Released;
+                if (!c.Released) Stretch(tie, ball, SimWorld.ToWorld(c.anchor.PosPx.x, c.anchor.PosPx.y - c.anchor.h / 2 - 4), 5);
+            }
+        }
+
         public void Tick(float now, float alpha, bool planning, bool counting)
         {
             Sync(alpha);
+            TickCranes();
             TickFacades();
             TickProt(now);
             TickLine(now, planning);
@@ -275,7 +305,7 @@ namespace Demolition.View
         public (float x0, float x1, float top) Bounds()
         {
             float x0 = float.MaxValue, x1 = float.MinValue, top = SimWorld.GY;
-            foreach (var b in sim.Blocks) { var p = b.PosPx; x0 = Mathf.Min(x0, p.x - b.w / 2); x1 = Mathf.Max(x1, p.x + b.w / 2); top = Mathf.Min(top, p.y - b.h / 2); }
+            foreach (var b in sim.Blocks) { if (b.part == BlockPart.Ball || b.part == BlockPart.Anchor) continue; var p = b.PosPx; x0 = Mathf.Min(x0, p.x - b.w / 2); x1 = Mathf.Max(x1, p.x + b.w / 2); top = Mathf.Min(top, p.y - b.h / 2); }
             return (x0, x1, top);
         }
     }

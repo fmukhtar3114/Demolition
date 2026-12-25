@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e4af1b0f0ed17d94b8c4492f91edf443, type: 3}
+  m_Name: Job23
+  m_EditorClassIdentifier: Demolition.Runtime::Demolition.JobData
+  number: 23
+  title: Leaky pipe
+  hint: The tank breaks the legs next to it. Which way will it fall?
+  line: 905
+  maxCharges: 3
+  par: 1
+  houses:
+  - x: 660
+    width: 80
+  cars: []
+  structures:
+  - kind: 0
+    x: 260
+    floors: 5
+    width: 300
+    material: 0
+    columns: 3
+    roof: 1
+    splitSlabs: 0
+    stackOnPrevious: 0
+    steelColumn: -1
+    steelFloors: 
+    blockSize: 46
+    bridgeX1: 0
+    bridgeX2: 0
+    glassFloors: 
+    glassColumn: -1
+    gasTanks: 00000000i
+    ballX: 0
+    hookY: 330
+    cable: 520
+  solution:
+  - structure: 0
+    floor: 1
+    column: 1
+  verified: 1
+  harnessNote: '2026-12-24: OK (solution top 938, best fewer 610)'

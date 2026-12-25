@@ -26,7 +26,7 @@ namespace Demolition
         public int index;
         public GameObject go;
         public Rigidbody2D rb;
-        public BoxCollider2D col;
+        public Collider2D col;
         public float w, h;                 // design pixels
         public MaterialKind mat;
         public BlockPart part;
@@ -39,10 +39,11 @@ namespace Demolition
         public float prevRot;              // degrees
 
         public bool Chargeable => !isDebris && Materials.CanTakeCharge(mat);
-        public bool IsLeg => part == BlockPart.Leg || part == BlockPart.ChimneyBlock;
+        public bool IsLeg => part == BlockPart.Leg || part == BlockPart.ChimneyBlock || part == BlockPart.Anchor;
+        public Vector2 lastPx;             // where the block was when it was destroyed (design pixels)
 
         /// <summary>Centre in design pixels (y down).</summary>
-        public Vector2 PosPx => SimWorld.ToPx(rb.position);
+        public Vector2 PosPx => alive ? SimWorld.ToPx(rb.position) : lastPx;
 
         public override string ToString() => $"#{index} {mat} {part} s{structure} f{floor} c{column} ({w}x{h})";
     }
@@ -66,7 +67,7 @@ namespace Demolition
     public struct BlastInfo
     {
         public Vector2 px;
-        public bool weak;
+        public bool weak, gas;
         public float radiusPx;
     }
 

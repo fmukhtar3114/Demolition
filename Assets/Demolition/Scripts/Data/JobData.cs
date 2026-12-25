@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Demolition
 {
-    public enum StructureKind { Tower, Chimney, WaterTower, Bridge }
+    public enum StructureKind { Tower, Chimney, WaterTower, Bridge, GasTank, WreckingBall }
 
     [Serializable]
     public class StructureSpec
@@ -32,6 +32,14 @@ namespace Demolition
         public float blockSize = 46;
         [Tooltip("Bridge: left and right x. Its height is the top of the previous structure.")]
         public float bridgeX1, bridgeX2;
+        [Tooltip("Floors (0 = bottom) whose legs are all glass.")]
+        public List<int> glassFloors = new List<int>();
+        [Tooltip("Leg column that is glass on every floor (-1 = none).")]
+        public int glassColumn = -1;
+        [Tooltip("Gas tanks inside the tower: floor * 10 + bay (bay 0 = between the first two legs).")]
+        public List<int> gasTanks = new List<int>();
+        [Tooltip("Wrecking ball: x is where the crane holds the cable, ballX where the ball waits, hookY the height of the hook.")]
+        public float ballX, hookY = 330, cable = 520;
     }
 
     [Serializable]

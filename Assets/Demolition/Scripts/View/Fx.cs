@@ -44,6 +44,14 @@ namespace Demolition.View
                 Add(Kind.Dust, Art.Dust, 60, px + new Vector2(R(-40, 40), R(-20, 10)), new Vector2(R(-120, 120), R(-70, -5)), R(.25f, .45f), R(40, 80) * sz, Color.white);
         }
 
+        /// <summary>A gas tank: a fireball on top of the normal blast.</summary>
+        public void Fireball(Vector2 px)
+        {
+            Explosion(px);
+            Add(Kind.Glow, Art.Glow, 70, px, Vector2.zero, .8f, 640, Color.white);
+            for (int i = 0; i < 22; i++) { float a = R(0, 6.28f), s = R(80, 420); Add(Kind.Fire, Art.Fire, 73, px, new Vector2(Mathf.Cos(a) * s, Mathf.Sin(a) * s - 140), R(.9f, 1.6f), R(50, 105), Color.white); }
+        }
+
         public void Explosion(Vector2 px)
         {
             Add(Kind.Glow, Art.Glow, 70, px, Vector2.zero, 1.3f, 420, Color.white);
@@ -51,6 +59,14 @@ namespace Demolition.View
             for (int i = 0; i < 16; i++) { float a = R(0, 6.28f), s = R(60, 300); Add(Kind.Fire, Art.Fire, 72, px, new Vector2(Mathf.Cos(a) * s, Mathf.Sin(a) * s - 80), R(1.4f, 2.2f), R(30, 70), Color.white); }
             for (int i = 0; i < 22; i++) { float a = R(0, 6.28f), s = R(300, 800); Add(Kind.Spark, Art.White, 74, px, new Vector2(Mathf.Cos(a) * s, Mathf.Sin(a) * s - 200), R(1, 1.8f), 3, Materials.Hex(0xffd27a)); }
             Dust(px, 10, 1.6f);
+        }
+
+        /// <summary>A glass leg bursting: bright shards in all directions.</summary>
+        public void GlassBurst(Vector2 px, float h)
+        {
+            for (int i = 0; i < 16; i++)
+                live.Add(new P { k = Kind.Shard, sr = Get(Art.Shard, 46), pos = px + new Vector2(R(-10, 10), R(-h / 2, h / 2)), vel = new Vector2(R(-260, 260), R(-320, 40)), life = R(1.8f, 3), decay = 1,
+                    size = R(6, 14), col = i % 2 == 0 ? Materials.Hex(0xe2fbff) : Materials.Hex(0x8fdcf2), rot = R(0, 360), vrot = R(-12, 12) * Mathf.Rad2Deg });
         }
 
         public void Shards(FacadeSpec f)

@@ -68,7 +68,7 @@ namespace Demolition.EditorTools
 
             PlayerSettings.SplashScreen.show = false;
             PlayerSettings.SplashScreen.backgroundColor = new Color(.114f, .082f, .251f);
-            PlayerSettings.bundleVersion = "1.0.1"; PlayerSettings.Android.bundleVersionCode = 2;
+            PlayerSettings.bundleVersion = "1.0.2"; PlayerSettings.Android.bundleVersionCode = 3;
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
             PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevelAuto;

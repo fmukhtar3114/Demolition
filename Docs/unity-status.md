@@ -1,14 +1,14 @@
-# Unity version: status (2026-12-22)
+# Unity version: status (2026-12-24)
 
 ## Ready
 
-- **All 20 jobs** pass the harness (`Docs/harness-report.md`) and give 3 stars with their documented solution in a real build.
-- **Screens**: title, job map (four districts, stars, locks), settings (sound, music, vibration, reset progress), pause, result cards. The Android back button works on every screen.
+- **All 35 jobs** pass the harness (`Docs/harness-report.md`) and give 3 stars with their documented solution in a real build.
+- **Screens**: title, job map (seven districts, scrolls, stars, locks), settings (sound, music, vibration, reset progress), pause, result cards. The Android back button works on every screen.
 - **Tutorial**, steel no-sign and `?` replay.
-- **Look**: four district themes (sunset, day, night, golden harbor), detailed facades, houses, cars and crowd, shaded buttons, icons. All art is original and drawn in code (`View/Art.cs`, `View/Icons.cs`); an `ArtSet` asset can override it.
+- **Look**: seven district themes, detailed facades, houses, cars and crowd, shaded buttons, icons. All art is original and drawn in code (`View/Art.cs`, `View/Icons.cs`); an `ArtSet` asset can override it.
 - **Sound**: 15 original effects and 2 looping music tracks (menu, game), made by `Tools/make_sounds.py`. `Assets/Demolition/Audio/SoundSet.asset` links them; swap any clip there. Sound, music and vibration have quick buttons on the title screen.
 - **Vibration** on taps, blasts and heavy impacts.
-- **App**: icon (adaptive on Android), no Unity splash, IL2CPP, ARM64, min Android 8 (API 26), version 1.0.1 (code 2).
+- **App**: icon (adaptive on Android), no Unity splash, IL2CPP, ARM64, min Android 8 (API 26), version 1.0.2 (code 3).
 - **Build profiles** (File > Build Profiles): `Android - Phone test` (APK), `Android - Google Play` (bundle), `Windows - Test` (development).
 - `DemoDriver` is compiled only into the editor and development builds.
 
@@ -30,6 +30,32 @@ Box2D stacks blocks more rigidly than the prototype's Matter.js, so these jobs h
 | 20 Grand finale | 4 floors each, steel on floor 2 | ground floor left leg of each tower |
 
 Job 14 has the smallest safety margin (10 px between the worst solution replay and the line).
+
+## Jobs 21-35 (new in 1.0.2)
+
+Three districts, one new mechanic each, then mixed. Rules are in `SimWorld` (search for gas, glass, crane) and the constants in `SimTuning`; jobs 1-20 do not use them and give exactly the same results as before.
+
+- **Gas Works (21-25)**: a gas tank cannot take a charge. A blast in reach or a hard hit sets it off 9 steps later. It breaks every non-steel leg within 118 px and lights other tanks in reach.
+- **Glass Quarter (26-30)**: glass legs cannot take a charge. Any blast in reach or a hard knock shatters them.
+- **Crane Yard (31-35)**: blasting the anchor lets the wrecking ball swing. The ball never counts for the target line.
+
+| Job | 3-star solution (floor 1 = ground) |
+|---|---|
+| 21 Gas works | floor 2 left leg |
+| 22 Pass it on | ground floor left leg of the first building |
+| 23 Leaky pipe | floor 2 middle leg |
+| 24 Boiler room | floor 3 right leg |
+| 25 Refinery | floor 2 right leg of the water tower + floor 2 right leg of the building |
+| 26 Glass house | ground floor left leg |
+| 27 Shop window | floor 2: third + fourth leg |
+| 28 Glass corner | ground floor middle leg |
+| 29 Twin mirrors | ground floor left leg (left tower) + floor 2 right leg (right tower) |
+| 30 Crystal palace | ground floor left leg |
+| 31 Swing time, 32 Domino day, 34 Glass and iron | the anchor |
+| 33 Swing and blast | the anchor + ground floor right leg of the brick building |
+| 35 Last one standing | the anchor + floor 2 left leg of the brick building |
+
+To try new layouts quickly: add them to `JobLibrary` and run `JobHarness.Search -lib -jobs N`, then `JobHarness.Batch -create -tune -jobs N`.
 
 ## Left before the Play Store
 

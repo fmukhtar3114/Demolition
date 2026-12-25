@@ -106,6 +106,8 @@ namespace Demolition.View
         /// <summary>The leg the tutorial points at: the lowest leg on the side away from the first protected object.</summary>
         public static SimBlock KeyBlock(SimWorld sim)
         {
+            // gas, glass and wrecking ball jobs: the lowest leg is often wrong, so point at the first charge of the solution
+            if (sim.Job.number > 20 && sim.Job.solution.Count > 0) return sim.Find(sim.Job.solution[0]);
             SimBlock best = null; float by = float.MinValue;
             foreach (var b in sim.Blocks) if (b.h > 60 && b.Chargeable) by = Mathf.Max(by, b.PosPx.y);
             var row = new List<SimBlock>();

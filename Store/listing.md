@@ -28,8 +28,9 @@ HOW TO PLAY
 • Use fewer charges to earn 3 stars
 
 FEATURES
-• 20 hand-made demolition jobs
-• 4 districts, from a sunset street to a golden harbor
+• 35 hand-made demolition jobs
+• 7 districts, from a sunset street to a crane yard
+• Exploding gas tanks, shattering glass and a wrecking ball
 • Wood, brick, concrete and steel that all behave differently
 • Cracked weak spots that blast harder
 • Houses and cars to keep safe
@@ -43,7 +44,10 @@ Every job can be beaten with 3 stars. Can you find the perfect blast?
 ## Release notes for the closed test (max 500)
 
 ```
-First test version of Demolition, with 20 jobs.
+New in this version: 15 new jobs in 3 new districts.
+• Gas Works: set off gas tanks in a chain
+• Glass Quarter: shatter glass columns
+• Crane Yard: swing a wrecking ball
 
 Please tell us:
 • any job that feels unfair or impossible

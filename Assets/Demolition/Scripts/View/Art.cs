@@ -124,6 +124,10 @@ namespace Demolition.View
 
         static Sprite MakeBlock(SimBlock b)
         {
+            if (b.part == BlockPart.GasTank) return GasTank(b.w, b.h);
+            if (b.part == BlockPart.Ball) return WreckingBall(b.w);
+            if (b.part == BlockPart.Anchor) return Anchor(b.w, b.h);
+            if (b.mat == MaterialKind.Glass && !b.isDebris) return GlassLeg(b.w, b.h);
             float w = b.w, h = b.h, top = 0, side = 0;
             if (b.part == BlockPart.Tank) { top = 28; side = 8; }
             if (b.part == BlockPart.Bridge) top = 28;
@@ -161,6 +165,83 @@ namespace Demolition.View
             if (b.dmg != null) DrawDamage(p, b.dmg, m, w, h);
             return p.ToSprite(Vector2.zero);
         }
+
+        /// <summary>Red pressure tank with a warning label.</summary>
+        static Sprite GasTank(float w, float h)
+        {
+            var p = new Painter(w + 6, h + 12, 3) { origin = new Vector2(w / 2 + 3, h / 2 + 10) };
+            Color dark = C(0x4a0d10), hi = Materials.Light(MaterialKind.Gas), lo = Materials.Dark(MaterialKind.Gas);
+            p.RoundRect(-7, -h / 2 - 9, 14, 12, 3, C(0x3c4452)); p.RoundRect(-12, -h / 2 - 8, 24, 5, 2, C(0xc8d0dc));
+            p.RoundRect(-w / 2, -h / 2, w, h, 12, dark);
+            p.RoundRectShaded(-w / 2 + 2, -h / 2 + 2, w - 4, h - 4, 10, (x, y) => Color.Lerp(hi, lo, Mathf.Clamp01((x + w / 2) / w * 1.1f)));
+            p.RoundRect(-w / 2 + 7, -h / 2 + 8, 5, h - 18, 2.5f, A(255, 255, 255, .45f));
+            foreach (var y in new[] { -h / 2 + 12, h / 2 - 15 }) p.Rect(-w / 2 + 2, y, w - 4, 3, A(60, 5, 8, .55f));
+            p.Poly(new[] { new Vector2(0, -15), new Vector2(16, 13), new Vector2(-16, 13) }, C(0x2a1a08));
+            p.Poly(new[] { new Vector2(0, -10.5f), new Vector2(12, 10.5f), new Vector2(-12, 10.5f) }, C(0xffd43c));
+            p.Poly(new[] { new Vector2(0, -6), new Vector2(5, 3), new Vector2(3, 8), new Vector2(-3, 8), new Vector2(-5, 3) }, C(0xe0361c));
+            return p.ToSprite(Vector2.zero);
+        }
+
+        static Sprite GlassLeg(float w, float h)
+        {
+            var p = new Painter(w, h, 2) { origin = new Vector2(w / 2, h / 2) };
+            p.LinearRect(-w / 2, -h / 2, w, h, new Vector2(-w / 2, 0), new Vector2(w / 2, 0), Materials.Light(MaterialKind.Glass), Materials.Dark(MaterialKind.Glass));
+            p.Rect(-w / 2 + 3, -h / 2 + 3, w - 6, h - 6, A(150, 226, 246, .55f));
+            for (int i = 0; i < 2; i++)
+            {
+                float y = -h / 2 + 10 + i * h * .46f;
+                p.Poly(new[] { new Vector2(-w / 2 + 3, y + 20), new Vector2(w / 2 - 3, y), new Vector2(w / 2 - 3, y + 9), new Vector2(-w / 2 + 3, y + 29) }, A(255, 255, 255, .8f));
+            }
+            p.StrokeRoundRect(-w / 2 + 1, -h / 2 + 1, w - 2, h - 2, 2, 2, C(0x2f93b8));
+            p.Rect(-w / 2, -h / 2, w, 4, C(0x3e6f86)); p.Rect(-w / 2, h / 2 - 4, w, 4, C(0x3e6f86));
+            return p.ToSprite(Vector2.zero);
+        }
+
+        static Sprite WreckingBall(float d)
+        {
+            float r = d / 2; var p = new Painter(d + 4, d + 4, 2) { origin = new Vector2(r + 2, r + 2) };
+            p.Circle(0, 0, r, C(0x14161c));
+            p.FillSdf(-r, -r, r, r, (x, y) => Mathf.Sqrt(x * x + y * y) - (r - 2), (x, y) =>
+                Color.Lerp(C(0x8d97a8), C(0x23262e), Mathf.Clamp01(new Vector2(x + r * .35f, y + r * .4f).magnitude / (r * 1.25f))));
+            p.Ellipse(-r * .34f, -r * .42f, r * .22f, r * .14f, A(255, 255, 255, .55f));
+            p.Ring(0, 0, r * .62f, 2, A(0, 0, 0, .25f));
+            return p.ToSprite(Vector2.zero);
+        }
+
+        /// <summary>Concrete block with a steel ring that holds the wrecking ball back.</summary>
+        static Sprite Anchor(float w, float h)
+        {
+            var p = new Painter(w, h + 14, 2) { origin = new Vector2(w / 2, h / 2 + 14) };
+            p.Ring(0, -h / 2 - 3, 8, 5, C(0xc8d0dc));
+            p.LinearRect(-w / 2, -h / 2, w, h, new Vector2(0, -h / 2), new Vector2(0, h / 2), Materials.Light(MaterialKind.Concrete), Materials.Dark(MaterialKind.Concrete));
+            for (int i = 0; i < 4; i++) { float x = -w / 2 + i * w / 4; p.Poly(new[] { new Vector2(x, h / 2 - 6), new Vector2(x + w / 8, h / 2 - 6), new Vector2(x + w / 4, h / 2 - 20), new Vector2(x + w / 8, h / 2 - 20) }, C(0xffc62e)); }
+            p.StrokeRoundRect(-w / 2 + 1, -h / 2 + 1, w - 2, h - 2, 2, 2, C(0x5c5346));
+            return p.ToSprite(Vector2.zero);
+        }
+
+        /// <summary>Crane mast and arm behind the job; the pivot is the hook. dir = side the mast stands on (+1 right).</summary>
+        public static Sprite Crane(float hookY, float reach, int dir) => Cached($"crane{hookY:0}_{reach:0}_{dir}", () =>
+        {
+            float H = SimWorld.GY - hookY, W = reach + 120;
+            var p = new Painter(W, H + 70, 1.5f) { origin = new Vector2(dir > 0 ? 40 : reach + 80, 60) };
+            Color y0 = C(0xe39a1c), y1 = C(0xa8660c); float m = dir * reach;
+            void Truss(float ax, float ay, float bx, float by, float wide, float step)
+            {
+                var a = new Vector2(ax, ay); var d = new Vector2(bx - ax, by - ay); float len = d.magnitude; d /= len; var n = new Vector2(-d.y, d.x) * wide / 2;
+                for (float s = 0; s < len; s += step)
+                {
+                    var q = a + d * s; var e = a + d * Mathf.Min(len, s + step);
+                    p.Line(q.x - n.x, q.y - n.y, e.x + n.x, e.y + n.y, 2.5f, y1); p.Line(q.x + n.x, q.y + n.y, e.x - n.x, e.y - n.y, 2.5f, y1);
+                }
+                p.Line(ax - n.x, ay - n.y, bx - n.x, by - n.y, 5, y0); p.Line(ax + n.x, ay + n.y, bx + n.x, by + n.y, 5, y0);
+            }
+            Truss(m, H, m, -14, 30, 34);
+            Truss(m + dir * 34, -14, -dir * 24, -14, 22, 30);
+            p.Line(m, -56, 0, -24, 3, y1); p.Line(m, -56, m, -20, 6, y0);
+            p.RoundRect(m - 24, -8, 48, 40, 5, C(0x2c3448)); p.RoundRect(m - 18, -2, 36, 20, 3, C(0x9fd4ee));
+            p.Circle(0, 0, 9, C(0x2c3448)); p.Circle(0, 0, 4, C(0xc8d0dc));
+            return p.ToSprite(Vector2.zero);
+        });
 
         static void DrawDamage(Painter p, Damage d, MaterialKind m, float w, float h)
         {
@@ -416,6 +497,12 @@ namespace Demolition.View
                 far = C(0x233a66), near = C(0x101b38), sun = C(0xf1f4ff), cloud = A(150, 175, 220, .16f), sunAt = new Vector2(580, 300), stars = 1.6f, lit = .45f },
             new Theme { name = "GOLDEN HARBOR", sky = new[] { (0f, C(0x14494f)), (.4f, C(0x3b8a83)), (.72f, C(0xe9b872)), (1f, C(0xffe3a3)) },
                 far = C(0x7f9a80), near = C(0x2c5a5c), sun = C(0xfff0c0), cloud = A(255, 240, 215, .4f), sunAt = new Vector2(170, 880), stars = .15f, lit = .25f },
+            new Theme { name = "GAS WORKS", sky = new[] { (0f, C(0x2b1a1e)), (.4f, C(0x6e2f2a)), (.72f, C(0xd9662f)), (1f, C(0xffc15a)) },
+                far = C(0x8a4632), near = C(0x3a1f22), sun = C(0xffe2a0), cloud = A(70, 45, 45, .4f), sunAt = new Vector2(150, 860), stars = 0, lit = .4f },
+            new Theme { name = "GLASS QUARTER", sky = new[] { (0f, C(0x3f4fa8)), (.42f, C(0x8f86d8)), (.75f, C(0xf2b3cf)), (1f, C(0xffe6dc)) },
+                far = C(0xa9a3d6), near = C(0x5f64a6), sun = C(0xffffff), cloud = A(255, 255, 255, .5f), sunAt = new Vector2(560, 380), stars = .2f, lit = .3f },
+            new Theme { name = "CRANE YARD", sky = new[] { (0f, C(0x0f2a30)), (.45f, C(0x27616a)), (.8f, C(0x8fc0a4)), (1f, C(0xf3e7b0)) },
+                far = C(0x5d8f88), near = C(0x1d454c), sun = C(0xfdf6cf), cloud = A(225, 245, 235, .35f), sunAt = new Vector2(180, 420), stars = .1f, lit = .2f },
         };
 
         public static Theme ThemeFor(int level) => Themes[level / 5 % Themes.Length];

@@ -184,7 +184,7 @@ namespace Demolition
         {
             var j = Job;
             bool steel = false, cracked = false;
-            foreach (var b in sim.Blocks) { steel |= b.mat == MaterialKind.Steel; cracked |= b.dmg != null; }
+            foreach (var b in sim.Blocks) { steel |= b.mat == MaterialKind.Steel && b.part != BlockPart.Ball; cracked |= b.dmg != null; }
             hud.ShowCard(c =>
             {
                 c.Tag($"JOB {j.number} OF {jobs.Count}").Title(j.title).Body(j.hint);
@@ -238,7 +238,12 @@ namespace Demolition
 
             var hit = sim.BlockAt(px);
             if (hit == null) return;
-            if (!hit.Chargeable) { tut.ShowNoSign(hit); sfx.Refuse(); return; }
+            if (!hit.Chargeable)
+            {
+                if (hit.mat == MaterialKind.Gas) hud.Flash("Too risky! Blast something close to it.");
+                else if (hit.mat == MaterialKind.Glass) hud.Flash("Glass can't hold a charge. Blast close to it.");
+                else if (hit.part == BlockPart.Ball) hud.Flash("Blast the anchor below the ball.");
+                tut.ShowNoSign(hit); sfx.Refuse(); return; }
             if (charges.Contains(hit)) { charges.Remove(hit); sfx.Unplant(); UpdateUi(); return; }
             if (charges.Count >= maxC) { hud.Flash("No charges left. Tap one to move it."); return; }
             charges.Add(hit); Haptics.Tap();
@@ -302,8 +307,8 @@ namespace Demolition
 
         void OnBlast(BlastInfo b)
         {
-            shake = .5f; flashA = .5f;
-            fx.Explosion(b.px);
+            shake = b.gas ? .8f : .5f; flashA = .5f;
+            if (b.gas) fx.Fireball(b.px); else fx.Explosion(b.px);
             sfx.Boom();
             Haptics.Blast();
         }

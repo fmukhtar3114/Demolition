@@ -61,4 +61,5 @@ Every job brings in **one new idea** and shows it in the picture before any word
 ## Notes for the Unity version
 - Keep the same-plan-same-result rule: fixed physics step, seeded randomness, charges snapped to block centres.
 - Keep the auto-solver as an editor tool, so every new job is checked for a solution and its 3-star count.
-- Ideas for jobs 21+: sideways-push charges, timed charges, a wrecking ball, glass towers that shatter, bridges and stadiums.
+- Jobs 21-35 (gas tanks, glass, wrecking ball) exist only in the Unity version: see `unity-status.md`.
+- Ideas for later jobs: sideways-push charges, timed charges, stadiums.

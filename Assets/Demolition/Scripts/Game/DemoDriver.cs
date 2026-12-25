@@ -73,6 +73,9 @@ namespace Demolition
             gc.Menus.Home(); yield return Shot("home_progress", .6f);
             Save.Music = false; gc.Menus.Home(); yield return Shot("home_music_off", .6f);
             gc.Menus.Map(); yield return Shot("map", .2f);
+            for (int i = 12; i < 31; i++) Save.Win(i, 1 + (i * 7 + 2) % 3);
+            gc.Menus.Map(); yield return Shot("map_end", .2f);
+            yield return DragMap();
             gc.Menus.Settings(); yield return Shot("settings", .2f);
             PlayerPrefs.DeleteAll();
             gc.TestLoad(0);
@@ -112,6 +115,35 @@ namespace Demolition
             yield return Result(3, 1, "lose");
         }
 
+        /// <summary>Drags the Jobs screen down with the finger starting on a job button, through the real UI raycast.</summary>
+        IEnumerator DragMap()
+        {
+            var es = UnityEngine.EventSystems.EventSystem.current;
+            var scroll = FindAnyObjectByType<UnityEngine.UI.ScrollRect>();
+            var button = GameObject.Find("Job23");
+            var cam = scroll.GetComponentInParent<Canvas>().rootCanvas.worldCamera;
+            var e = new UnityEngine.EventSystems.PointerEventData(es) { button = UnityEngine.EventSystems.PointerEventData.InputButton.Left };
+            e.position = e.pressPosition = RectTransformUtility.WorldToScreenPoint(cam, button.transform.position);
+            var hits = new System.Collections.Generic.List<UnityEngine.EventSystems.RaycastResult>();
+            es.RaycastAll(e, hits);
+            var hit = hits.Count > 0 ? hits[0].gameObject : null;
+            var target = hit ? UnityEngine.EventSystems.ExecuteEvents.GetEventHandler<UnityEngine.EventSystems.IDragHandler>(hit) : null;
+            float before = scroll.content.anchoredPosition.y;
+            if (target)
+            {
+                e.pointerPressRaycast = e.pointerCurrentRaycast = hits[0];
+                UnityEngine.EventSystems.ExecuteEvents.Execute(target, e, UnityEngine.EventSystems.ExecuteEvents.beginDragHandler);
+                e.position += new Vector2(0, -h * .3f);
+                UnityEngine.EventSystems.ExecuteEvents.Execute(target, e, UnityEngine.EventSystems.ExecuteEvents.dragHandler);
+                yield return null;
+                UnityEngine.EventSystems.ExecuteEvents.Execute(target, e, UnityEngine.EventSystems.ExecuteEvents.endDragHandler);
+            }
+            float moved = before - scroll.content.anchoredPosition.y;
+            bool onButton = hit && hit.transform.IsChildOf(button.transform);
+            log.AppendLine($"drag the Jobs screen: {(onButton && target == scroll.gameObject && moved > 100 ? "PASS" : "FAIL")} hit={(hit ? hit.name : "nothing")} moved={moved:0}");
+            yield return Shot("map_dragged", .3f);
+        }
+
         /// <summary>Plays a job with only the first charges of its solution and shows the result card.</summary>
         IEnumerator Result(int i, int charges, string name)
         {
@@ -128,6 +160,7 @@ namespace Demolition
             View.Tutorial.MarkSeen(View.TutKind.Basic); View.Tutorial.MarkSeen(View.TutKind.House);
             gc.TestLoad(n - 1); gc.TestGo();
             foreach (var r in job.solution) gc.TestTap(gc.TestBlockPx(r));
+            if (n > 20) { gc.TestLoad(n - 1); yield return Shot($"job{n:00}_intro", .6f); gc.TestGo(); foreach (var r in job.solution) gc.TestTap(gc.TestBlockPx(r)); }
             yield return Shot($"job{n:00}_plan", .4f);
             gc.TestDetonate();
             float t = 0;
