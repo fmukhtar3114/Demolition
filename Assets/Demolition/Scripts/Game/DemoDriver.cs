@@ -9,7 +9,7 @@ namespace Demolition
 {
     /// <summary>
     /// Scripted play-through for checking a development build without a person or a window:
-    /// <c>Demolition.exe -batchmode -demoshots folder [-demojobs 1-20] [-demosize 1080x2400] [-demomenus]</c>.
+    /// <c>Demolition.exe -batchmode -demoshots folder [-demojobs 1-20] [-demosize 1080x2400] [-demomenus] [-demoburst 12]</c>.
     /// Plays each job's documented solution through the real tap and detonate path, renders screenshots and writes
     /// results.txt (compare it with the harness report). Left out of release builds.
     /// </summary>
@@ -17,7 +17,7 @@ namespace Demolition
     {
         GameController gc;
         string dir;
-        int first = 1, last = 0, w = 720, h = 1600, shot;
+        int first = 1, last = 0, w = 720, h = 1600, shot, burst;
         bool menus;
         RenderTexture rt;
         readonly StringBuilder log = new StringBuilder();
@@ -34,6 +34,7 @@ namespace Demolition
             {
                 if (a[k] == "-demojobs") { var p = a[k + 1].Split('-'); d.first = int.Parse(p[0]); d.last = int.Parse(p[p.Length - 1]); }
                 if (a[k] == "-demosize") { var p = a[k + 1].Split('x'); d.w = int.Parse(p[0]); d.h = int.Parse(p[1]); }
+                if (a[k] == "-demoburst") d.burst = int.Parse(a[k + 1]);   // extra shots while the building falls
                 if (a[k] == "-demomenus") d.menus = true;
             }
             Directory.CreateDirectory(d.dir);
@@ -107,7 +108,8 @@ namespace Demolition
                 yield return Result(3, 99, "ad_win");
                 gc.TestNext(); yield return new WaitForSecondsRealtime(.3f);
                 bool shown = gc.TestAdShowing, waited = gc.Level == (shown ? 3 : 4);
-                yield return new WaitForSecondsRealtime(1.2f);
+                for (float t = 0; gc.TestAdShowing && t < 10; t += Time.unscaledDeltaTime) yield return null;
+                yield return new WaitForSecondsRealtime(.2f);
                 bool ok = shown == expect && waited && !gc.TestAdShowing && gc.Level == 4 && Save.JobsSinceAd == (expect ? 0 : won + 1);
                 log.AppendLine($"pretend full-screen ad {kind} after {won + 1} jobs: {(ok ? "PASS" : "FAIL")} shown={shown} job={gc.Level + 1} counter={Save.JobsSinceAd}");
             }
@@ -120,10 +122,10 @@ namespace Demolition
         {
             var es = UnityEngine.EventSystems.EventSystem.current;
             var scroll = FindAnyObjectByType<UnityEngine.UI.ScrollRect>();
-            var button = GameObject.Find("Job23");
+            var button = (RectTransform)GameObject.Find("Job23").transform;
             var cam = scroll.GetComponentInParent<Canvas>().rootCanvas.worldCamera;
             var e = new UnityEngine.EventSystems.PointerEventData(es) { button = UnityEngine.EventSystems.PointerEventData.InputButton.Left };
-            e.position = e.pressPosition = RectTransformUtility.WorldToScreenPoint(cam, button.transform.position);
+            e.position = e.pressPosition = RectTransformUtility.WorldToScreenPoint(cam, button.TransformPoint(button.rect.center));
             var hits = new System.Collections.Generic.List<UnityEngine.EventSystems.RaycastResult>();
             es.RaycastAll(e, hits);
             var hit = hits.Count > 0 ? hits[0].gameObject : null;
@@ -139,7 +141,7 @@ namespace Demolition
                 UnityEngine.EventSystems.ExecuteEvents.Execute(target, e, UnityEngine.EventSystems.ExecuteEvents.endDragHandler);
             }
             float moved = before - scroll.content.anchoredPosition.y;
-            bool onButton = hit && hit.transform.IsChildOf(button.transform);
+            bool onButton = hit && hit.transform.IsChildOf(button);
             log.AppendLine($"drag the Jobs screen: {(onButton && target == scroll.gameObject && moved > 100 ? "PASS" : "FAIL")} hit={(hit ? hit.name : "nothing")} moved={moved:0}");
             yield return Shot("map_dragged", .3f);
         }
@@ -166,6 +168,7 @@ namespace Demolition
             float t = 0;
             while (gc.StateName != "Blast" && t < 5) { t += Time.unscaledDeltaTime; yield return null; }
             yield return Shot($"job{n:00}_blast", .6f);
+            for (int i = 1; i <= burst && gc.LastResult == null; i++) yield return Shot($"job{n:00}_burst{i:00}", .18f);
             t = 0;
             while (gc.LastResult == null && t < 40) { t += Time.unscaledDeltaTime; yield return null; }
             log.AppendLine($"job {n}: {(gc.LastResult.HasValue ? gc.LastResult.Value.ToString() : "TIMEOUT")}");

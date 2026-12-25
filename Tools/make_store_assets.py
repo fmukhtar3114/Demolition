@@ -2,7 +2,8 @@
 
 1. Take 1080x1920 screenshots with the Windows test build (Demolition > Build > Windows test build):
      Demolition.exe -batchmode -demoshots <raw>/menu -demomenus -demojobs 3-3 -demosize 1080x1920
-     Demolition.exe -batchmode -demoshots <raw>/jobs -demojobs 9-18 -demosize 1080x1920
+     Demolition.exe -batchmode -demoshots <raw>/jobs -demojobs 14-18 -demosize 1080x1920
+     Demolition.exe -batchmode -demoshots <raw>/new -demojobs 22-34 -demosize 1080x1920 -demoburst 14
 2. python Tools/make_store_assets.py <raw>
 
 Needs Pillow. Uses Arial Bold from Windows, like the game's own text.
@@ -20,10 +21,11 @@ SHOTS = [
     ("1-blast", "job14_blast", "BRING TOWERS\nCRASHING DOWN", (0x3A, 0x22, 0x6B), (0xE8, 0x5B, 0x3A)),
     ("2-plant", "job03_plan", "PLANT YOUR CHARGES,\nHIT DETONATE", (0x46, 0x22, 0x78), (0xB8, 0x45, 0x82)),
     ("3-protect", "job18_plan", "KEEP HOMES\nAND CARS SAFE", (0x0E, 0x4A, 0x55), (0x2F, 0xA8, 0x66)),
-    ("4-physics", "job09_blast", "EVERY BLAST\nFALLS DIFFERENTLY", (0x12, 0x4C, 0x9C), (0x4F, 0xB2, 0xE8)),
-    ("5-steel", "job12_plan", "STEEL WON'T BREAK.\nWORK AROUND IT", (0x0C, 0x14, 0x3A), (0x3B, 0x4F, 0x9E)),
-    ("6-stars", "job03_result", "USE FEWER CHARGES,\nEARN 3 STARS", (0x5A, 0x24, 0x7A), (0xF0, 0x8A, 0x3C)),
-    ("7-jobs", "map", "20 JOBS IN\n4 DISTRICTS", (0x2A, 0x20, 0x5C), (0x2C, 0x8C, 0x8C)),
+    ("4-wrecking-ball", "job34_burst12", "SWING THE\nWRECKING BALL", (0x0E, 0x3C, 0x46), (0x4F, 0xA8, 0x96)),
+    ("5-gas", "job22_burst03", "SET OFF A\nCHAIN REACTION", (0x4A, 0x16, 0x1C), (0xF0, 0x6A, 0x2C)),
+    ("6-glass", "job26_burst04", "SHATTER\nTHE GLASS", (0x2E, 0x3A, 0x94), (0xD8, 0x8C, 0xC4)),
+    ("7-stars", "job03_result", "USE FEWER CHARGES,\nEARN 3 STARS", (0x5A, 0x24, 0x7A), (0xF0, 0x8A, 0x3C)),
+    ("8-jobs", "map_end", "35 JOBS IN\n7 DISTRICTS", (0x2A, 0x20, 0x5C), (0x2C, 0x8C, 0x8C)),
 ]
 
 

@@ -62,7 +62,7 @@ Please tell us:
 |---|---|
 | App icon (512 x 512) | `icon-512.png` |
 | Feature graphic (1024 x 500) | `feature-graphic.png` |
-| Phone screenshots (1080 x 1920) | `screenshot-1-blast.png` to `screenshot-7-jobs.png`, in that order |
+| Phone screenshots (1080 x 1920) | `screenshot-1-blast.png` to `screenshot-8-jobs.png`, in that order |
 
 ## Suggested answers for the App content forms
 
