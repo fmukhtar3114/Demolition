@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Job20
   m_EditorClassIdentifier: Demolition.Runtime::Demolition.JobData
   number: 20
-  title: Grand finale
+  title: Bridge down
   hint: Steel, a bridge and a house. Topple it all away from the house!
   line: 939
   maxCharges: 4

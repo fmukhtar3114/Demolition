@@ -27,7 +27,7 @@ Box2D stacks blocks more rigidly than the prototype's Matter.js, so these jobs h
 | 17 Glass giant | 7 floors, steel on floors 1 and 5 | both floor 2 legs |
 | 18 Neighbours | 4 floors | ground floor right + floor 2 left |
 | 19 Downtown | 3, 3 and 4 floors | ground floor left (brick), ground floor left (concrete), floor 2 right (wood) |
-| 20 Grand finale | 4 floors each, steel on floor 2 | ground floor left leg of each tower |
+| 20 Bridge down | 4 floors each, steel on floor 2 | ground floor left leg of each tower |
 
 Job 14 has the smallest safety margin (10 px between the worst solution replay and the line).
 

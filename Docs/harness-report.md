@@ -23,7 +23,7 @@ Jobs 1-20 from 2026-12-22 (checked again on 2026-12-24, same results), jobs 21-3
 | 17 | Glass giant | 945 | 2 | s0 f1 c0 + s0 f1 c1 | 3★ top 1000 (worst 970) | 0/17 pass, best top 914 | - | 945 | yes | 5/5 | ✅ OK |
 | 18 | Neighbours | 962 | 2 | s0 f0 c1 + s0 f1 c0 | 3★ top 987 (worst 987) | 0/12 pass, best top 894 | - | 962 | yes | 5/5 | ✅ OK |
 | 19 | Downtown | 973 | 3 | s0 f0 c0 + s1 f0 c0 + s2 f1 c1 | 3★ top 1012 (worst 998) | 0/435 pass, best top 935 | - | 973 | yes | 5/5 | ✅ OK |
-| 20 | Grand finale | 939 | 2 | s0 f0 c0 + s1 f0 c0 | 3★ top 971 (worst 964) | 0/21 pass, best top 713 | - | 939 | yes | 5/5 | ✅ OK |
+| 20 | Bridge down | 939 | 2 | s0 f0 c0 + s1 f0 c0 | 3★ top 971 (worst 964) | 0/21 pass, best top 713 | - | 939 | yes | 5/5 | ✅ OK |
 | 21 | Gas works | 929 | 1 | s0 f1 c0 | 3★ top 1000 (worst 954) | 0/0 pass, best top 502 | 5/18 | 929 | yes | 5/5 | ✅ OK |
 | 22 | Pass it on | 945 | 1 | s0 f0 c0 | 3★ top 1016 (worst 970) | 0/0 pass, best top 826 | 7/36 | 945 | yes | 5/5 | ✅ OK |
 | 23 | Leaky pipe | 905 | 1 | s0 f1 c1 | 3★ top 938 (worst 930) | 0/0 pass, best top 610 | 3/20 | 905 | yes | 5/5 | ✅ OK |

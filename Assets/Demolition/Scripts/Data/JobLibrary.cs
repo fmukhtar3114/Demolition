@@ -96,7 +96,7 @@ namespace Demolition
             J(19, "Downtown", "Three buildings, three materials.", 973, 5, 3,
                 new[] { Tower(100, 3, 120, Br), Tower(360, 3, 140, Co), Tower(590, 4, 90, Wo) },
                 new[] { C(0, 0, 0), C(1, 0, 0), C(2, 1, 1) }),
-            J(20, "Grand finale", "Steel, a bridge and a house. Topple it all away from the house!", 939, 4, 2,
+            J(20, "Bridge down", "Steel, a bridge and a house. Topple it all away from the house!", 939, 4, 2,
                 new[] { Tower(200, 4, 130, Co, 2, steelFloors: new[] { 1 }), Tower(410, 4, 130, Co, 2, steelFloors: new[] { 1 }), Bridge(200, 410) },
                 new[] { C(0, 0, 0), C(1, 0, 0) }, new[] { H(668, 64) }),
 
